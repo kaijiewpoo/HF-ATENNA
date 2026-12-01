@@ -70,3 +70,28 @@ figure{margin:0;min-width:0}
 figcaption{font-size:.76rem;color:var(--muted);text-align:center;margin-top:4px}
 #polEl,#polAz,#smith{width:100%;height:auto;display:block}
 .tab.tog{margin-left:auto}
+
+.ib{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:6px;padding:0;border:1px solid var(--line);border-radius:50%;background:#F6F9FC;color:var(--accent);font:600 .7rem/1 var(--sans);cursor:pointer;vertical-align:middle;transition:background .2s,border-color .2s}
+.ib:hover{border-color:var(--accent);background:var(--accent-soft)}
+.ib.static{margin:0 2px;cursor:default}
+.tabs .ib{background:var(--panel);backdrop-filter:blur(8px);width:26px;height:26px;margin-left:4px;font-size:.8rem}
+dt .ib{margin-left:4px}
+.hdr-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:560px}
+.btn.ghost{background:transparent;color:var(--ink);margin-top:0;white-space:nowrap}
+.btn.ghost:hover{background:var(--accent-soft)}
+dialog#help{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 32px));max-height:min(86vh,720px);background:var(--bg2);color:var(--ink);box-shadow:0 30px 80px -20px rgba(23,34,48,.45);overflow:hidden}
+dialog#help[open]{display:flex;flex-direction:column}
+dialog#help::backdrop{background:rgba(23,34,48,.35);backdrop-filter:blur(3px)}
+.hhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 8px}
+.hhead h2{font-family:var(--serif);font-weight:400;font-size:1.25rem;margin:0;line-height:1.35}
+.hclose{flex:none;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;background:#F6F9FC;font-size:1.2rem;line-height:1;cursor:pointer;color:var(--ink)}
+.hclose:hover{background:var(--accent-soft)}
+.hbody{padding:4px 20px 16px;overflow-y:auto;font-size:.93rem}
+.hbody p{margin:.5em 0}.hbody ul{margin:.5em 0;padding-left:1.2em}.hbody li{margin:.25em 0}
+.tip{margin:12px 0;padding:10px 14px;border-radius:14px;background:var(--accent-soft);color:#0A4F5A;font-size:.88rem}
+table.mini{width:100%;border-collapse:collapse;margin:8px 0;font-size:.85rem}
+table.mini th{text-align:left;font-size:.7rem;letter-spacing:.06em;color:var(--muted);padding:4px 6px}
+table.mini td{padding:5px 6px;border-top:1px solid var(--line);text-align:left}
+.hrel{padding:10px 20px 16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hrel::before{content:"ดูเพิ่ม";font-size:.75rem;color:var(--muted);margin-right:4px}
+.hbody .chips{margin-bottom:6px}

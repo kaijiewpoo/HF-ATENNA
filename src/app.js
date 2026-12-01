@@ -134,20 +134,36 @@ function addLobe(){
   pulses.forEach(p=>p.visible=!showLobe);
 }
 
+/* ---------- help popups ---------- */
+function ib(k){return `<button type="button" class="ib" data-help="${k}" aria-label="อธิบายเพิ่มเติม">?</button>`;}
+const dlg=$("help");
+function openHelp(k){
+  const e=HELP[k];if(!e)return;
+  const fs=S.f*(1+sweepPct/100),o=inOf(fs),R=AntennaCalc.calc(S);
+  const ctx={S,A,R,lam:300/S.f,fs,swrA:AntennaRF.swrOf(o.gL),swrT:AntennaRF.swrOf(o.g)};
+  $("helpTitle").textContent=e.t;$("helpBody").innerHTML=typeof e.h==="function"?e.h(ctx):e.h;
+  const rel=(e.rel||[]).filter(r=>HELP[r]);$("helpRel").innerHTML=rel.map(r=>`<button type="button" class="chip" data-help="${r}">${HELP[r].t}</button>`).join("");$("helpRel").hidden=!rel.length;
+  if(!dlg.open)dlg.showModal();$("helpBody").scrollTop=0;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-help]");if(!b)return;e.preventDefault();e.stopPropagation();openHelp(b.dataset.help);});
+$("helpClose").addEventListener("click",()=>dlg.close());
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
+
 /* ---------- UI ---------- */
 function render(){
   const R=AntennaCalc.calc(S),{H,f}=S;
-  $("mainName").textContent=TYPES[S.type]+" · "+R.name;
+  $("mainName").textContent=TYPES[S.type]+" · "+R.name;$("typeHelp").dataset.help="type_"+S.type;
   $("main").innerHTML=n2(R.L)+"<small>เมตร</small>";
   $("mainFt").textContent="≈ "+n2(ft(R.L))+" ฟุต · λ = "+n2(R.lam)+" ม.";
-  $("rows").innerHTML=R.rows.map(r=>`<tr><td>${r[0]}</td><td class="v">${n2(r[1])}</td><td>${n2(ft(r[1]))}</td></tr>`).join("");
-  $("meta").innerHTML=`<dt>อิมพีแดนซ์ที่จุดป้อน</dt><dd>${R.z}</dd><dt>อุปกรณ์แมตช์</dt><dd>${R.bal}</dd><dt>สายนำสัญญาณ</dt><dd>${R.feed}</dd>`;
+  $("rows").innerHTML=R.rows.map(r=>`<tr><td>${r[0]}${/\+5%/.test(r[0])?ib("cut"):""}${/Counterpoise/.test(r[0])?ib("counterpoise"):""}${/เรเดียล/.test(r[0])?ib("radials"):""}</td><td class="v">${n2(r[1])}</td><td>${n2(ft(r[1]))}</td></tr>`).join("");
+  $("meta").innerHTML=`<dt>อิมพีแดนซ์ที่จุดป้อน${ib("impedance")}</dt><dd>${R.z}</dd><dt>อุปกรณ์แมตช์${ib(S.type==="efhw"?"unun":"balun")}</dt><dd>${R.bal}</dd><dt>สายนำสัญญาณ</dt><dd>${R.feed}</dd>`;
   const w=$("warn");
   if(S.type==="invv"&&R.end<1.5){w.className="warn";w.textContent="ปลายสายต่ำกว่า 1.5 ม. เสี่ยงต่อผู้ผ่านไปมา เพิ่มความสูงหรือใช้ปลายพับขึ้น";}
   else if(S.type==="vert"){w.className="warn ok";w.textContent="แท่งตั้งมีมุมแผ่ต่ำ เหมาะ DX วางเรเดียลอย่างน้อย 4 เส้นให้แผ่ออกสมมาตร";}
   else if(S.type==="loop"&&S.H<R.L/4+2){w.className="warn";w.textContent="ความสูงน้อยกว่าด้านของลูป จึงตั้งขอบล่างไว้ที่ 2 ม.";}
   else if(H<R.lam/4){w.className="warn";w.textContent=`ความสูง ${H} ม. ต่ำกว่า ¼λ (${n2(R.lam/4)} ม.) ลำคลื่นจะชี้ขึ้นสูง เหมาะระยะใกล้ (NVIS)`;}
   else{w.className="warn ok";w.textContent=`ความสูงเพียงพอ (≥ ¼λ = ${n2(R.lam/4)} ม.) ได้มุมแผ่ต่ำสำหรับระยะไกล`;}
+  w.insertAdjacentHTML("beforeend",ib("height"));
   $("hv").textContent=H.toFixed(1)+" ม.";
   document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(parseFloat(c.dataset.f)===f)));
   renderPattern();renderSmith();renderSwr();
@@ -160,6 +176,7 @@ $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)
 $("f").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=60){S.f=v;update();}});
 $("wire").addEventListener("change",e=>{S.k=parseFloat(e.target.value);update();});
 $("tabs").insertAdjacentHTML("beforeend",'<button class="tab tog" id="lobeBtn" aria-pressed="true">ลำคลื่น 3D</button>');
+$("tabs").insertAdjacentHTML("beforeend",ib("lobe3d"));
 $("lobeBtn").addEventListener("click",e=>{showLobe=!showLobe;e.currentTarget.setAttribute("aria-pressed",String(showLobe));if(lobe)lobe.visible=showLobe;pulses.forEach(p=>p.visible=!showLobe);});
 $("sw").addEventListener("input",e=>{sweepPct=parseFloat(e.target.value);renderSmith();renderSwr();});
 $("cable").addEventListener("change",e=>{S.cable=e.target.value;renderSmith();renderSwr();});
@@ -193,7 +210,7 @@ function renderPattern(){
   z+=S.type==="vert"?`<circle cx="150" cy="150" r="4.5" fill="var(--ink)"/>`:`<line x1="${150-Rr*.28}" y1="150" x2="${150+Rr*.28}" y2="150" stroke="var(--brass)" stroke-width="4" stroke-linecap="round"/>`;
   z+=`<text x="${150+3}" y="${150-Rr*2/3+11}" font-size="8.5" fill="var(--muted)">−10 dB</text><text x="${150+3}" y="${150-Rr/3+11}" font-size="8.5" fill="var(--muted)">−20 dB</text>`;
   $("polAz").innerHTML=z;
-  $("patMeta").innerHTML=`<dt>มุมยกสูงสุด (takeoff)</dt><dd>${A.takeoff}°</dd><dt>ความกว้างลำ −3 dB (แนวตั้ง)</dt><dd>≈ ${A.bw}°</dd><dt>เกนสูงสุดโดยประมาณ</dt><dd>${A.gain.toFixed(1)} dBi</dd>`;
+  $("patMeta").innerHTML=`<dt>มุมยกสูงสุด (takeoff)${ib("takeoff")}</dt><dd>${A.takeoff}°</dd><dt>ความกว้างลำ −3 dB (แนวตั้ง)${ib("beamwidth")}</dt><dd>≈ ${A.bw}°</dd><dt>เกนสูงสุดโดยประมาณ${ib("gain")}</dt><dd>${A.gain.toFixed(1)} dBi</dd>`;
 }
 let smithReady=false;
 const gOf=f=>AntennaRF.gamma(AntennaRF.zAt(MD,f),S.z0);
@@ -222,7 +239,7 @@ function renderSmith(){
   $("smDyn").innerHTML=segs;
   const bw=AntennaRF.bandwidth(MD,S.z0),sf=x=>x>20?"> 20":x.toFixed(2);
   $("swv").textContent=fs.toFixed(3)+" MHz";$("lv").textContent=S.len+" ม.";
-  $("smMeta").innerHTML=`<dt>อิมพีแดนซ์ที่เครื่องส่ง</dt><dd>${zs[0].toFixed(1)} ${zs[1]<0?"−":"+"} j${Math.abs(zs[1]).toFixed(1)} Ω</dd><dt>SWR ที่ปลายสายอากาศ</dt><dd>${sf(swA)}</dd><dt>SWR ที่เครื่องส่ง</dt><dd>${sf(swT)}</dd><dt>Return loss (เครื่องส่ง)</dt><dd>${(-20*Math.log10(Math.max(mag(o.g),1e-4))).toFixed(1)} dB</dd><dt>สูญเสียในสายรวม</dt><dd>${o.loss.toFixed(2)} dB</dd><dt>แบนด์วิดท์ SWR ≤ 2 (ที่สายอากาศ)</dt><dd>${bw?((bw.hi-bw.lo)*1000).toFixed(0)+" kHz ("+((bw.hi-bw.lo)/f0*100).toFixed(1)+"%)":"ไม่ถึง (ต้องแมตช์เพิ่ม)"}</dd>`;
+  $("smMeta").innerHTML=`<dt>อิมพีแดนซ์ที่เครื่องส่ง${ib("impedance")}</dt><dd>${zs[0].toFixed(1)} ${zs[1]<0?"−":"+"} j${Math.abs(zs[1]).toFixed(1)} Ω</dd><dt>SWR ที่ปลายสายอากาศ${ib("swr")}</dt><dd>${sf(swA)}</dd><dt>SWR ที่เครื่องส่ง</dt><dd>${sf(swT)}</dd><dt>Return loss (เครื่องส่ง)${ib("rl")}</dt><dd>${(-20*Math.log10(Math.max(mag(o.g),1e-4))).toFixed(1)} dB</dd><dt>สูญเสียในสายรวม${ib("feedloss")}</dt><dd>${o.loss.toFixed(2)} dB</dd><dt>แบนด์วิดท์ SWR ≤ 2 (ที่สายอากาศ)${ib("bandwidth")}</dt><dd>${bw?((bw.hi-bw.lo)*1000).toFixed(0)+" kHz ("+((bw.hi-bw.lo)/f0*100).toFixed(1)+"%)":"ไม่ถึง (ต้องแมตช์เพิ่ม)"}</dd>`;
 }
 function renderSwr(){
   const W=640,Ht=250,l=44,r=14,t=14,b=34,w=W-l-r,h=Ht-t-b,f0=S.f,span=.06,fmin=f0*(1-span),fmax=f0*(1+span);
