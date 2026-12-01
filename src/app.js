@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id);
 const TYPES={dipole:"Dipole",invv:"Inverted-V",efhw:"End-Fed ½λ",vert:"Vertical ¼λ",loop:"Full-wave Loop"};
 const BANDS=[["80 ม.",3.6],["40 ม.",7.1],["30 ม.",10.12],["20 ม.",14.2],["17 ม.",18.1],["15 ม.",21.2],["12 ม.",24.94],["10 ม.",28.5]];
-const S={type:"dipole",f:7.1,k:1,H:10};
+const S={type:"dipole",f:7.1,k:1,H:10,z0:50};
+let showLobe=true,sweepPct=0,A=null,MD=null,lobe=null;
 const ft=m=>m*3.28084, n2=x=>x.toFixed(2);
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -50,6 +51,7 @@ function build(){
   while(world.children.length){const c=world.children.pop();c.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose();});}
   labelsEl.innerHTML="";labels=[];pulses=[];
   const R=AntennaCalc.calc(S),{type,H}=S,L=R.L;
+  A=AntennaRF.analyze(S,L);MD=AntennaRF.model(S,L);
   E=Math.max(type==="vert"?Math.max(L*1.7,L*.5+7):type==="loop"?L/4*2.4:Math.max(L,H*1.3),6);
   const wr=Math.max(E*.0038,.025), mr=wr*1.9;
 
@@ -106,10 +108,26 @@ function build(){
     box(f,wr*7,wr*7,wr*7,M.ink);coax(f,wr);
     label("ด้านละ "+mfmt(s),V(0,y0+s,0));label("เส้นรอบวง "+mfmt(L),V(0,y0+s*.5,0));label("จุดป้อน",f,true);focusY=y0+s*.5;
   }
+  addLobe();
   controls.target.set(0,focusY,0);controls.minDistance=E*.7;controls.maxDistance=E*5;
   const dir=camera.position.clone().sub(controls.target).normalize();
   camera.position.copy(controls.target).addScaledVector(dir,E*2.2);camera.near=E*.02;camera.far=E*40;camera.updateProjectionMatrix();
   settle=0;
+}
+
+/* ---------- 3D radiation lobe ---------- */
+function addLobe(){
+  const NE=45,NA=96,pos=[],col=[],idx=[],sc=E*.52,c0=new THREE.Color(0xDDF0F2),c1=new THREE.Color(0x0F7B8A),c=new THREE.Color();
+  for(let i=0;i<=NE;i++){const e=i/NE*Math.PI/2;
+    for(let j=0;j<=NA;j++){const a=j/NA*Math.PI*2,r=A.fn(a,e)/A.best,d=[Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a)];
+      pos.push(d[0]*r*sc,d[1]*r*sc,d[2]*r*sc);c.copy(c0).lerp(c1,Math.min(1,r*r*1.1));col.push(c.r,c.g,c.b);}}
+  for(let i=0;i<NE;i++)for(let j=0;j<NA;j++){const p=i*(NA+1)+j,q=p+NA+1;idx.push(p,q,p+1,p+1,q,q+1);}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);
+  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));
+  const wf=new THREE.LineSegments(new THREE.WireframeGeometry(g),new THREE.LineBasicMaterial({color:0x0F7B8A,transparent:true,opacity:.12,depthWrite:false}));
+  lobe=new THREE.Group();lobe.add(mesh,wf);lobe.visible=showLobe;world.add(lobe);
+  pulses.forEach(p=>p.visible=!showLobe);
 }
 
 /* ---------- UI ---------- */
@@ -128,20 +146,73 @@ function render(){
   else{w.className="warn ok";w.textContent=`ความสูงเพียงพอ (≥ ¼λ = ${n2(R.lam/4)} ม.) ได้มุมแผ่ต่ำสำหรับระยะไกล`;}
   $("hv").textContent=H.toFixed(1)+" ม.";
   document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(parseFloat(c.dataset.f)===f)));
+  renderPattern();renderSmith();
 }
-function update(){render();build();}
+function update(){build();render();}
 $("tabs").innerHTML=Object.entries(TYPES).map(([k,v])=>`<button class="tab" data-t="${k}" aria-pressed="${k===S.type}">${v}</button>`).join("");
-$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;S.type=b.dataset.t;document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",String(t===b)));update();});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab[data-t]");if(!b)return;S.type=b.dataset.t;document.querySelectorAll(".tab[data-t]").forEach(t=>t.setAttribute("aria-pressed",String(t===b)));update();});
 $("chips").innerHTML=BANDS.map(b=>`<button class="chip" data-f="${b[1]}">${b[0]}</button>`).join("");
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;S.f=parseFloat(b.dataset.f);$("f").value=S.f;update();});
 $("f").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=60){S.f=v;update();}});
 $("wire").addEventListener("change",e=>{S.k=parseFloat(e.target.value);update();});
+$("tabs").insertAdjacentHTML("beforeend",'<button class="tab tog" id="lobeBtn" aria-pressed="true">ลำคลื่น 3D</button>');
+$("lobeBtn").addEventListener("click",e=>{showLobe=!showLobe;e.currentTarget.setAttribute("aria-pressed",String(showLobe));if(lobe)lobe.visible=showLobe;pulses.forEach(p=>p.visible=!showLobe);});
+$("sw").addEventListener("input",e=>{sweepPct=parseFloat(e.target.value);renderSmith();});
+$("z0").addEventListener("change",e=>{S.z0=parseFloat(e.target.value);renderSmith();});
 $("h").addEventListener("input",e=>{S.H=parseFloat(e.target.value);update();});
 $("copy").addEventListener("click",()=>{
   const R=AntennaCalc.calc(S),t=`${TYPES[S.type]} @ ${S.f} MHz\n`+R.rows.map(r=>`${r[0]}: ${n2(r[1])} ม. (${n2(ft(r[1]))} ฟุต)`).join("\n");
   const b=$("copy");const ok=()=>{b.textContent="คัดลอกแล้ว";setTimeout(()=>b.textContent="คัดลอกผลคำนวณ",1500)};
   try{navigator.clipboard.writeText(t).then(ok,()=>{});}catch(_){}
 });
+
+/* ---------- pattern + Smith charts ---------- */
+const pr=v=>Math.max(0,(20*Math.log10(Math.max(v,1e-6))+30)/30);
+function renderPattern(){
+  const cx=150,Rr=130,ring=(k,i)=>`<path d="M${cx-Rr*k} 150A${Rr*k} ${Rr*k} 0 0 1 ${cx+Rr*k} 150" fill="none" stroke="var(--line)" ${i?'stroke-dasharray="3 3"':'stroke-width="1.4"'}/>`;
+  let s=[1,2/3,1/3].map((k,i)=>ring(k,i)).join("");
+  for(let d=0;d<=180;d+=30){const t=d*Math.PI/180;s+=`<line x1="150" y1="150" x2="${cx+Rr*Math.cos(t)}" y2="${150-Rr*Math.sin(t)}" stroke="var(--line)"/>`;}
+  s+=`<line x1="8" y1="150" x2="292" y2="150" stroke="var(--ink)" stroke-width="1.4"/>`;
+  let d="";A.elev.forEach((v,i)=>{const t=i*2*Math.PI/180,r=pr(v)*Rr;d+=(i?"L":"M")+(cx+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
+  s+=`<path d="${d}L150 150Z" fill="var(--accent)" fill-opacity=".2" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+  const tk=A.takeoff*Math.PI/180,px=cx+Rr*Math.cos(tk),py=150-Rr*Math.sin(tk);
+  s+=`<line x1="150" y1="150" x2="${px}" y2="${py}" stroke="var(--ink)" stroke-dasharray="2 3"/><circle cx="${px}" cy="${py}" r="4.5" fill="var(--ink)"/>`;
+  s+=`<text x="${Math.min(Math.max(px+(Math.cos(tk)>=0?9:-9),30),270)}" y="${Math.max(py-6,12)}" font-size="11" fill="var(--ink)" text-anchor="${Math.cos(tk)>=0?"start":"end"}">${A.takeoff}°</text>`;
+  s+=`<text x="${cx+3}" y="${150-Rr*2/3+11}" font-size="8.5" fill="var(--muted)">−10 dB</text><text x="${cx+3}" y="${150-Rr/3+11}" font-size="8.5" fill="var(--muted)">−20 dB</text><text x="150" y="169" font-size="9" text-anchor="middle" fill="var(--muted)">พื้นดิน</text>`;
+  $("polEl").innerHTML=s;
+  let z=[1,2/3,1/3].map((k,i)=>`<circle cx="150" cy="150" r="${Rr*k}" fill="none" stroke="var(--line)" ${i?'stroke-dasharray="3 3"':'stroke-width="1.4"'}/>`).join("");
+  for(let a=0;a<180;a+=30){const t=a*Math.PI/180;z+=`<line x1="${150-Rr*Math.cos(t)}" y1="${150+Rr*Math.sin(t)}" x2="${150+Rr*Math.cos(t)}" y2="${150-Rr*Math.sin(t)}" stroke="var(--line)"/>`;}
+  d="";A.azim.forEach((v,i)=>{const t=i*3*Math.PI/180,r=pr(v)*Rr;d+=(i?"L":"M")+(150+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
+  z+=`<path d="${d}Z" fill="var(--accent)" fill-opacity=".2" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+  z+=S.type==="vert"?`<circle cx="150" cy="150" r="4.5" fill="var(--ink)"/>`:`<line x1="${150-Rr*.28}" y1="150" x2="${150+Rr*.28}" y2="150" stroke="var(--brass)" stroke-width="4" stroke-linecap="round"/>`;
+  z+=`<text x="${150+3}" y="${150-Rr*2/3+11}" font-size="8.5" fill="var(--muted)">−10 dB</text><text x="${150+3}" y="${150-Rr/3+11}" font-size="8.5" fill="var(--muted)">−20 dB</text>`;
+  $("polAz").innerHTML=z;
+  $("patMeta").innerHTML=`<dt>มุมยกสูงสุด (takeoff)</dt><dd>${A.takeoff}°</dd><dt>ความกว้างลำ −3 dB (แนวตั้ง)</dt><dd>≈ ${A.bw}°</dd><dt>เกนสูงสุดโดยประมาณ</dt><dd>${A.gain.toFixed(1)} dBi</dd>`;
+}
+let smithReady=false;
+function renderSmith(){
+  const cx=150,cy=150,R=130,z0=S.z0,f0=S.f;
+  if(!smithReady){
+    let s='<defs><clipPath id="smClip"><circle cx="150" cy="150" r="130"/></clipPath></defs><g clip-path="url(#smClip)" fill="none" stroke="var(--line)">';
+    [.2,.5,1,2,5].forEach(r=>{s+=`<circle cx="${cx+R*r/(1+r)}" cy="${cy}" r="${R/(1+r)}"/>`;});
+    [.2,.5,1,2,5].forEach(x=>{s+=`<circle cx="${cx+R}" cy="${cy-R/x}" r="${R/x}"/><circle cx="${cx+R}" cy="${cy+R/x}" r="${R/x}"/>`;});
+    s+=`<line x1="20" y1="150" x2="280" y2="150"/></g><circle cx="150" cy="150" r="130" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`;
+    s+=`<circle cx="150" cy="150" r="${R/3}" fill="none" stroke="var(--accent)" stroke-dasharray="4 3" stroke-opacity=".7"/>`;
+    [.2,.5,1,2,5].forEach(r=>{s+=`<text x="${cx+R*(r-1)/(r+1)+2}" y="${cy+10}" font-size="8" fill="var(--muted)">${r}</text>`;});
+    s+=`<text x="${cx-R/3+3}" y="${cy-R/3+14}" font-size="8" fill="var(--accent)" transform="translate(0,0)">SWR 2</text><g id="smDyn"></g>`;
+    $("smith").innerHTML=s;smithReady=true;
+  }
+  const N=120,span=.06,P=g=>[cx+R*g[0],cy-R*g[1]];let segs="",prev=null;
+  for(let i=0;i<=N;i++){const f=f0*(1-span+2*span*i/N),g=AntennaRF.gamma(AntennaRF.zAt(MD,f),z0),p=P(g),w=AntennaRF.swrOf(g);
+    if(prev)segs+=`<line x1="${prev[0].toFixed(1)}" y1="${prev[1].toFixed(1)}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="${w<=2?"var(--accent)":"var(--brass)"}" stroke-width="2.4" stroke-linecap="round"/>`;
+    prev=p;}
+  const p0=P(AntennaRF.gamma(AntennaRF.zAt(MD,f0),z0)),fs=f0*(1+sweepPct/100),zs=AntennaRF.zAt(MD,fs),gs=AntennaRF.gamma(zs,z0),ps=P(gs),sw=AntennaRF.swrOf(gs);
+  segs+=`<circle cx="${p0[0]}" cy="${p0[1]}" r="4.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${ps[0]}" cy="${ps[1]}" r="6" fill="var(--ink)" stroke="#fff" stroke-width="2"/>`;
+  $("smDyn").innerHTML=segs;
+  const bw=AntennaRF.bandwidth(MD,z0),mg=Math.hypot(gs[0],gs[1]);
+  $("swv").textContent=fs.toFixed(3)+" MHz";
+  $("smMeta").innerHTML=`<dt>อิมพีแดนซ์ Z</dt><dd>${zs[0].toFixed(1)} ${zs[1]<0?"−":"+"} j${Math.abs(zs[1]).toFixed(1)} Ω</dd><dt>SWR</dt><dd>${sw>20?"> 20":sw.toFixed(2)}</dd><dt>Return loss</dt><dd>${(-20*Math.log10(Math.max(mg,1e-4))).toFixed(1)} dB</dd><dt>แบนด์วิดท์ SWR ≤ 2</dt><dd>${bw?((bw.hi-bw.lo)*1000).toFixed(0)+" kHz ("+((bw.hi-bw.lo)/f0*100).toFixed(1)+"%)":"ไม่ถึง (ต้องแมตช์เพิ่ม)"}</dd>`;
+}
 
 /* ---------- loop ---------- */
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
