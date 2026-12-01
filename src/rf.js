@@ -44,10 +44,13 @@ function analyze(S,L){
   let best=0,ba=0,be=0;
   for(let e=0;e<=90;e++)for(let a=0;a<360;a+=3){const v=fn(a*DEG,e*DEG);if(v>best){best=v;ba=a;be=e;}}
   if(best<=0)best=1e-9;
-  const elev=[],azim=[];
-  for(let t=0;t<=180;t+=2){const up=t<=90;elev.push(fn((up?ba:ba+180)*DEG,(up?t:180-t)*DEG)/best);}
-  for(let a=0;a<360;a+=3)azim.push(fn(a*DEG,be*DEG)/best);
-  let i=be/2*1|0;i=Math.round(be/2);let lo=i,hi=i;
+  const cut=(az)=>{const o=[];for(let t=0;t<=180;t+=2){const up=t<=90;o.push(fn((up?az:az+180)*DEG,(up?t:180-t)*DEG)/best);}return o;};
+  let elev=cut(ba);
+  /* a flat-topped lobe (low dipole) has no sharp peak: report the centre of the region within 3% of the maximum */
+  let sum=0,cnt=0;for(let t=0;t<=90;t+=2){if(elev[t/2]>=0.97){sum+=t;cnt++;}}
+  if(cnt)be=Math.round(sum/cnt);
+  const azim=[];for(let a=0;a<360;a+=3)azim.push(fn(a*DEG,be*DEG)/best);
+  const i=Math.round(be/2);let lo=i,hi=i;
   while(lo>0&&elev[lo-1]>=Math.SQRT1_2)lo--;while(hi<elev.length-1&&elev[hi+1]>=Math.SQRT1_2)hi++;
   return {ctx,fn,best,az:ba,takeoff:be,elev,azim,gain:DFREE[S.type]+20*Math.log10(best),bw:(hi-lo+1)*2};
 }
