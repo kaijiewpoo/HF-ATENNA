@@ -127,6 +127,10 @@ function addLobe(){
   const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));
   const wf=new THREE.LineSegments(new THREE.WireframeGeometry(g),new THREE.LineBasicMaterial({color:0x0F7B8A,transparent:true,opacity:.12,depthWrite:false}));
   lobe=new THREE.Group();lobe.add(mesh,wf);lobe.visible=showLobe;world.add(lobe);
+  const tag=(t,p,acc)=>{label(t,p,acc);labels[labels.length-1].lobe=true;};
+  const pk=A.az*Math.PI/180,te=A.takeoff*Math.PI/180;
+  tag("แรงสุด "+A.takeoff+"°",V(Math.cos(te)*Math.cos(pk)*sc,Math.sin(te)*sc,Math.cos(te)*Math.sin(pk)*sc),true);
+  if(S.type!=="vert"){tag("ไม่แผ่ (ตามแนวสาย)",V(sc*.7,.4,0));}
   pulses.forEach(p=>p.visible=!showLobe);
 }
 
@@ -249,7 +253,7 @@ function frame(t){
   controls.update();
   pulses.forEach((m,i)=>{const p=reduce?(i+.5)/3:((t*.00016)+i/3)%1;m.scale.setScalar(E*(.25+1.9*p));m.material.opacity=.32*(1-p);});
   const w=stage.clientWidth,h=stage.clientHeight;
-  labels.forEach(l=>{tmp.copy(l.p).project(camera);if(tmp.z>1){l.el.style.display="none";return;}l.el.style.display="";
+  labels.forEach(l=>{tmp.copy(l.p).project(camera);if(tmp.z>1||(l.lobe&&!showLobe)){l.el.style.display="none";return;}l.el.style.display="";
     l.el.style.left=((tmp.x*.5+.5)*w)+"px";l.el.style.top=((-tmp.y*.5+.5)*h)+"px";});
   renderer.render(scene,camera);
 }
