@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const TYPES={dipole:"Dipole",invv:"Inverted-V",efhw:"End-Fed ½λ",vert:"Vertical ¼λ",loop:"Full-wave Loop"};
 const BANDS=[["80 ม.",3.6],["40 ม.",7.1],["30 ม.",10.12],["20 ม.",14.2],["17 ม.",18.1],["15 ม.",21.2],["12 ม.",24.94],["10 ม.",28.5]];
-const S={type:"dipole",f:7.1,k:1,H:10,z0:50};
+const S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10};
 let showLobe=true,sweepPct=0,A=null,MD=null,lobe=null;
 const ft=m=>m*3.28084, n2=x=>x.toFixed(2);
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -146,7 +146,7 @@ function render(){
   else{w.className="warn ok";w.textContent=`ความสูงเพียงพอ (≥ ¼λ = ${n2(R.lam/4)} ม.) ได้มุมแผ่ต่ำสำหรับระยะไกล`;}
   $("hv").textContent=H.toFixed(1)+" ม.";
   document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(parseFloat(c.dataset.f)===f)));
-  renderPattern();renderSmith();
+  renderPattern();renderSmith();renderSwr();
 }
 function update(){build();render();}
 $("tabs").innerHTML=Object.entries(TYPES).map(([k,v])=>`<button class="tab" data-t="${k}" aria-pressed="${k===S.type}">${v}</button>`).join("");
@@ -157,8 +157,10 @@ $("f").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&
 $("wire").addEventListener("change",e=>{S.k=parseFloat(e.target.value);update();});
 $("tabs").insertAdjacentHTML("beforeend",'<button class="tab tog" id="lobeBtn" aria-pressed="true">ลำคลื่น 3D</button>');
 $("lobeBtn").addEventListener("click",e=>{showLobe=!showLobe;e.currentTarget.setAttribute("aria-pressed",String(showLobe));if(lobe)lobe.visible=showLobe;pulses.forEach(p=>p.visible=!showLobe);});
-$("sw").addEventListener("input",e=>{sweepPct=parseFloat(e.target.value);renderSmith();});
-$("z0").addEventListener("change",e=>{S.z0=parseFloat(e.target.value);renderSmith();});
+$("sw").addEventListener("input",e=>{sweepPct=parseFloat(e.target.value);renderSmith();renderSwr();});
+$("cable").addEventListener("change",e=>{S.cable=e.target.value;renderSmith();renderSwr();});
+$("len").addEventListener("input",e=>{S.len=parseFloat(e.target.value);renderSmith();renderSwr();});
+$("z0").addEventListener("change",e=>{S.z0=parseFloat(e.target.value);renderSmith();renderSwr();});
 $("h").addEventListener("input",e=>{S.H=parseFloat(e.target.value);update();});
 $("copy").addEventListener("click",()=>{
   const R=AntennaCalc.calc(S),t=`${TYPES[S.type]} @ ${S.f} MHz\n`+R.rows.map(r=>`${r[0]}: ${n2(r[1])} ม. (${n2(ft(r[1]))} ฟุต)`).join("\n");
@@ -190,8 +192,11 @@ function renderPattern(){
   $("patMeta").innerHTML=`<dt>มุมยกสูงสุด (takeoff)</dt><dd>${A.takeoff}°</dd><dt>ความกว้างลำ −3 dB (แนวตั้ง)</dt><dd>≈ ${A.bw}°</dd><dt>เกนสูงสุดโดยประมาณ</dt><dd>${A.gain.toFixed(1)} dBi</dd>`;
 }
 let smithReady=false;
+const gOf=f=>AntennaRF.gamma(AntennaRF.zAt(MD,f),S.z0);
+const inOf=f=>{const gL=gOf(f);return {gL,...AntennaRF.feedIn(gL,f,AntennaRF.CABLES[S.cable],S.len)};};
+const mag=g=>Math.hypot(g[0],g[1]);
 function renderSmith(){
-  const cx=150,cy=150,R=130,z0=S.z0,f0=S.f;
+  const cx=150,cy=150,R=130,f0=S.f;
   if(!smithReady){
     let s='<defs><clipPath id="smClip"><circle cx="150" cy="150" r="130"/></clipPath></defs><g clip-path="url(#smClip)" fill="none" stroke="var(--line)">';
     [.2,.5,1,2,5].forEach(r=>{s+=`<circle cx="${cx+R*r/(1+r)}" cy="${cy}" r="${R/(1+r)}"/>`;});
@@ -199,19 +204,40 @@ function renderSmith(){
     s+=`<line x1="20" y1="150" x2="280" y2="150"/></g><circle cx="150" cy="150" r="130" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`;
     s+=`<circle cx="150" cy="150" r="${R/3}" fill="none" stroke="var(--accent)" stroke-dasharray="4 3" stroke-opacity=".7"/>`;
     [.2,.5,1,2,5].forEach(r=>{s+=`<text x="${cx+R*(r-1)/(r+1)+2}" y="${cy+10}" font-size="8" fill="var(--muted)">${r}</text>`;});
-    s+=`<text x="${cx-R/3+3}" y="${cy-R/3+14}" font-size="8" fill="var(--accent)" transform="translate(0,0)">SWR 2</text><g id="smDyn"></g>`;
+    s+=`<text x="${cx-R/3+3}" y="${cy-R/3+14}" font-size="8" fill="var(--accent)">SWR 2</text><g id="smDyn"></g>`;
     $("smith").innerHTML=s;smithReady=true;
   }
-  const N=120,span=.06,P=g=>[cx+R*g[0],cy-R*g[1]];let segs="",prev=null;
-  for(let i=0;i<=N;i++){const f=f0*(1-span+2*span*i/N),g=AntennaRF.gamma(AntennaRF.zAt(MD,f),z0),p=P(g),w=AntennaRF.swrOf(g);
+  const N=120,span=.06,P=g=>[cx+R*g[0],cy-R*g[1]],hasLine=S.cable&&S.len>0;let segs="",prev=null,load="";
+  for(let i=0;i<=N;i++){const f=f0*(1-span+2*span*i/N),o=inOf(f),p=P(o.g),w=AntennaRF.swrOf(o.g);
+    if(hasLine){const q=P(o.gL);load+=(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1);}
     if(prev)segs+=`<line x1="${prev[0].toFixed(1)}" y1="${prev[1].toFixed(1)}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="${w<=2?"var(--accent)":"var(--brass)"}" stroke-width="2.4" stroke-linecap="round"/>`;
     prev=p;}
-  const p0=P(AntennaRF.gamma(AntennaRF.zAt(MD,f0),z0)),fs=f0*(1+sweepPct/100),zs=AntennaRF.zAt(MD,fs),gs=AntennaRF.gamma(zs,z0),ps=P(gs),sw=AntennaRF.swrOf(gs);
+  if(hasLine)segs=`<path d="${load}" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".8"/>`+segs;
+  const p0=P(inOf(f0).g),fs=f0*(1+sweepPct/100),o=inOf(fs),ps=P(o.g),swT=AntennaRF.swrOf(o.g),swA=AntennaRF.swrOf(o.gL),zs=AntennaRF.zFromGamma(o.g,S.z0);
   segs+=`<circle cx="${p0[0]}" cy="${p0[1]}" r="4.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${ps[0]}" cy="${ps[1]}" r="6" fill="var(--ink)" stroke="#fff" stroke-width="2"/>`;
   $("smDyn").innerHTML=segs;
-  const bw=AntennaRF.bandwidth(MD,z0),mg=Math.hypot(gs[0],gs[1]);
-  $("swv").textContent=fs.toFixed(3)+" MHz";
-  $("smMeta").innerHTML=`<dt>อิมพีแดนซ์ Z</dt><dd>${zs[0].toFixed(1)} ${zs[1]<0?"−":"+"} j${Math.abs(zs[1]).toFixed(1)} Ω</dd><dt>SWR</dt><dd>${sw>20?"> 20":sw.toFixed(2)}</dd><dt>Return loss</dt><dd>${(-20*Math.log10(Math.max(mg,1e-4))).toFixed(1)} dB</dd><dt>แบนด์วิดท์ SWR ≤ 2</dt><dd>${bw?((bw.hi-bw.lo)*1000).toFixed(0)+" kHz ("+((bw.hi-bw.lo)/f0*100).toFixed(1)+"%)":"ไม่ถึง (ต้องแมตช์เพิ่ม)"}</dd>`;
+  const bw=AntennaRF.bandwidth(MD,S.z0),sf=x=>x>20?"> 20":x.toFixed(2);
+  $("swv").textContent=fs.toFixed(3)+" MHz";$("lv").textContent=S.len+" ม.";
+  $("smMeta").innerHTML=`<dt>อิมพีแดนซ์ที่เครื่องส่ง</dt><dd>${zs[0].toFixed(1)} ${zs[1]<0?"−":"+"} j${Math.abs(zs[1]).toFixed(1)} Ω</dd><dt>SWR ที่ปลายสายอากาศ</dt><dd>${sf(swA)}</dd><dt>SWR ที่เครื่องส่ง</dt><dd>${sf(swT)}</dd><dt>Return loss (เครื่องส่ง)</dt><dd>${(-20*Math.log10(Math.max(mag(o.g),1e-4))).toFixed(1)} dB</dd><dt>สูญเสียในสายรวม</dt><dd>${o.loss.toFixed(2)} dB</dd><dt>แบนด์วิดท์ SWR ≤ 2 (ที่สายอากาศ)</dt><dd>${bw?((bw.hi-bw.lo)*1000).toFixed(0)+" kHz ("+((bw.hi-bw.lo)/f0*100).toFixed(1)+"%)":"ไม่ถึง (ต้องแมตช์เพิ่ม)"}</dd>`;
+}
+function renderSwr(){
+  const W=640,Ht=250,l=44,r=14,t=14,b=34,w=W-l-r,h=Ht-t-b,f0=S.f,span=.06,fmin=f0*(1-span),fmax=f0*(1+span);
+  const X=f=>l+(f-fmin)/(fmax-fmin)*w,Y=v=>t+(1-(Math.min(Math.max(v,1),5)-1)/4)*h;
+  let s="";const bw=AntennaRF.bandwidth(MD,S.z0);
+  if(bw)s+=`<rect x="${X(Math.max(bw.lo,fmin))}" y="${t}" width="${X(Math.min(bw.hi,fmax))-X(Math.max(bw.lo,fmin))}" height="${h}" fill="var(--accent)" opacity=".13"/>`;
+  [1,2,3,4,5].forEach(v=>{s+=`<line x1="${l}" y1="${Y(v)}" x2="${W-r}" y2="${Y(v)}" stroke="${v===2?"var(--accent)":"var(--line)"}" ${v===2?'stroke-dasharray="5 4"':""}/><text x="${l-8}" y="${Y(v)+4}" font-size="11" fill="var(--muted)" text-anchor="end">${v===5?"≥5":v}</text>`;});
+  [-6,-3,0,3,6].forEach(p=>{const f=f0*(1+p/100);s+=`<line x1="${X(f)}" y1="${t+h}" x2="${X(f)}" y2="${t+h+5}" stroke="var(--muted)"/><text x="${X(f)}" y="${t+h+19}" font-size="11" fill="var(--muted)" text-anchor="middle">${f.toFixed(3)}</text>`;});
+  s+=`<text x="${l}" y="${Ht-3}" font-size="10" fill="var(--muted)">MHz</text><text x="12" y="${t+h/2}" font-size="11" fill="var(--muted)" transform="rotate(-90 12 ${t+h/2})" text-anchor="middle">SWR</text>`;
+  const N=160,hasLine=S.cable&&S.len>0;let da="",dt="";
+  for(let i=0;i<=N;i++){const f=fmin+(fmax-fmin)*i/N,o=inOf(f),c=i?"L":"M";
+    da+=c+X(f).toFixed(1)+" "+Y(AntennaRF.swrOf(o.gL)).toFixed(1);dt+=c+X(f).toFixed(1)+" "+Y(AntennaRF.swrOf(o.g)).toFixed(1);}
+  s+=`<path d="${da}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  if(hasLine)s+=`<path d="${dt}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
+  const fs=f0*(1+sweepPct/100),o=inOf(fs),xs=X(fs);
+  s+=`<line x1="${xs}" y1="${t}" x2="${xs}" y2="${t+h}" stroke="var(--ink)" stroke-opacity=".45"/><circle cx="${xs}" cy="${Y(AntennaRF.swrOf(o.gL))}" r="4.5" fill="var(--accent)" stroke="#fff" stroke-width="1.5"/>`;
+  if(hasLine)s+=`<circle cx="${xs}" cy="${Y(AntennaRF.swrOf(o.g))}" r="4.5" fill="var(--ink)" stroke="#fff" stroke-width="1.5"/>`;
+  s+=`<g font-size="11" fill="var(--ink)"><line x1="${l+w*.3}" y1="${t+8}" x2="${l+w*.3+22}" y2="${t+8}" stroke="var(--accent)" stroke-width="2.4"/><text x="${l+w*.3+28}" y="${t+12}">ที่สายอากาศ</text>${hasLine?`<line x1="${l+w*.3+104}" y1="${t+8}" x2="${l+w*.3+126}" y2="${t+8}" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="5 3"/><text x="${l+w*.3+132}" y="${t+12}">ที่เครื่องส่ง</text>`:""}</g>`;
+  $("swrChart").innerHTML=s;
 }
 
 /* ---------- loop ---------- */

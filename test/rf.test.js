@@ -36,3 +36,16 @@ test("R12 matches textbook values (0.25λ: 40.8, 0.5λ: -12.5, 1λ: 4.0 ohm)",()
 test("flat-topped low dipole reports a centred takeoff, not an arbitrary edge of the plateau",()=>{
   const a=RF.analyze(S("dipole",7.1,10),calc(S("dipole")).L);assert.ok(a.takeoff>=60&&a.takeoff<=80,"takeoff "+a.takeoff);
 });
+test("feedline: lossless half-wave repeats the load, quarter-wave inverts it",()=>{
+  const c={vf:.66,a:0},f=7.1,lam=.66*299.79/f;
+  const h=RF.feedIn([.5,.2],f,c,lam/2).g,q=RF.feedIn([.5,.2],f,c,lam/4).g;
+  near(h[0],.5,1e-9);near(h[1],.2,1e-9);near(q[0],-.5,1e-9);near(q[1],-.2,1e-9);
+});
+test("feedline: matched load loses exactly the cable attenuation, scaled by sqrt(f)",()=>{
+  const c=RF.CABLES.rg213;near(RF.feedIn([0,0],10,c,100).loss,2.1,1e-9);near(RF.feedIn([0,0],40,c,100).loss,4.2,1e-9);
+});
+test("feedline: mismatch loss is never negative and SWR at the transmitter is lower with a lossy cable",()=>{
+  const gL=[.6,0],r=RF.feedIn(gL,14,RF.CABLES.rg58,50);assert.ok(r.loss>0);
+  assert.ok(RF.swrOf(r.g)<RF.swrOf(gL));
+});
+test("zFromGamma round-trips gamma",()=>{const z=RF.zFromGamma(RF.gamma([75,20],50),50);near(z[0],75,1e-9);near(z[1],20,1e-9);});

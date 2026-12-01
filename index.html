@@ -29,6 +29,11 @@
     <dl id="patMeta"></dl>
     <p class="note">คำนวณจากสูตรวิเคราะห์ บนพื้นดินเฉลี่ย (εr = 13, σ = 5 mS/m) วงแหวนคือ 0, −10, −20 dB เป็นค่าประมาณเพื่อการเรียนรู้ ไม่ใช่การจำลองแบบ NEC</p>
   </div>
+  <div class="card">
+    <h2>SWR เทียบความถี่</h2>
+    <svg id="swrChart" viewBox="0 0 640 250" role="img" aria-label="กราฟ SWR เทียบความถี่"></svg>
+    <p class="note">แถบสีเขียวคือช่วงที่ SWR ≤ 2 ที่ปลายสายอากาศ เส้นประคือค่าที่เครื่องส่งเห็นผ่านสายนำสัญญาณ เส้นแนวตั้งตามแถบเลื่อนความถี่ใน Smith chart</p>
+  </div>
   </div>
   <div class="side">
     <div class="card">
@@ -53,8 +58,12 @@
       <svg id="smith" viewBox="0 0 300 300" role="img" aria-label="Smith chart"></svg>
       <div class="field" style="margin:10px 0 8px"><label for="sw">เลื่อนดูความถี่ <span class="rv" id="swv"></span></label><input id="sw" type="range" min="-6" max="6" step="0.1" value="0"></div>
       <dl id="smMeta"></dl>
+      <div class="two" style="margin-top:12px">
+        <div class="field" style="margin:0"><label for="cable">สายนำสัญญาณ</label><select id="cable"><option value="">ไม่คิดสาย</option><option value="rg58">RG-58</option><option value="rg8x">RG-8X</option><option value="rg213" selected>RG-213</option><option value="lmr400">LMR-400</option></select></div>
+        <div class="field" style="margin:0"><label for="len">ความยาว <span class="rv" id="lv"></span></label><input id="len" type="range" min="0" max="60" step="1" value="10"></div>
+      </div>
       <div class="field" style="margin:12px 0 0"><label for="z0">อิมพีแดนซ์อ้างอิง Z₀</label><select id="z0"><option value="50">50 Ω</option><option value="75">75 Ω</option></select></div>
-      <p class="note">เส้นสีเขียวคือช่วงที่ SWR ≤ 2 (วงเส้นประคือ SWR 2) ใช้โมเดลวงจรอนุกรมที่สมมติว่าตัดสายให้เรโซแนนซ์ที่ความถี่ใช้งานพอดี ค่าจริงต้องวัดด้วย NanoVNA</p>
+      <p class="note">เส้นหนาคือที่เครื่องส่ง (หมุนตามความยาวสายและยุบเข้าหาศูนย์กลางตามค่าสูญเสีย) เส้นบางประคือที่ปลายสายอากาศ สีเขียวคือ SWR ≤ 2 สมมติว่าตัดสายให้เรโซแนนซ์ที่ความถี่ใช้งานพอดี ค่าจริงต้องวัดด้วย NanoVNA</p>
     </div>
     <div class="card">
       <h2>การป้อนสัญญาณ</h2>
