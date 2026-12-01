@@ -1,0 +1,78 @@
+/* Browser smoke test: serves the repo statically, opens every antenna type and checks for console errors,
+   key outputs, the share-link round trip, popups and an exercise. Run: npm run e2e (needs the playwright package). */
+const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
+const { chromium } = require("playwright");
+const root = path.resolve(__dirname, "../..");
+const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+const srv = http.createServer((q, r) => {
+  let p = path.join(root, decodeURIComponent(q.url.split("?")[0].split("#")[0]));
+  if (p.endsWith(path.sep)) p += "index.html";
+  fs.readFile(p, (e, d) => {
+    if (e) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { "Content-Type": mime[path.extname(p)] || "application/octet-stream" });
+    r.end(d);
+  });
+});
+
+(async () => {
+  await new Promise(r => srv.listen(0, r));
+  const url = `http://localhost:${srv.address().port}/index.html`;
+  const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"] });
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const errs = [];
+  p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
+  p.on("pageerror", e => errs.push(String(e)));
+  await p.goto(url);
+  await p.waitForTimeout(1200);
+
+  const all = await p.$$eval(".typebar [data-t]", els => els.map(e => e.dataset.t));
+  assert.strictEqual(all.length, 10, "ten antenna types");
+  for (const t of all) {
+    await p.click(`.typebar [data-t="${t}"]`);
+    await p.waitForTimeout(250);
+    const main = (await p.textContent("#main")).trim();
+    assert.ok(/\d/.test(main) && !/NaN|undefined/.test(main), `${t}: main ${main}`);
+    const body = await p.textContent("body");
+    assert.ok(!/NaN|undefined/.test(body), `${t}: NaN/undefined in page text`);
+    assert.ok((await p.$$("#polEl path")).length > 2, `${t}: elevation plot`);
+    assert.ok((await p.$$("#smDyn line")).length > 20, `${t}: smith curve`);
+  }
+
+  /* share link round trip */
+  await p.click('.typebar [data-t="doublet"]');
+  await p.fill("#f", "14.2");
+  await p.waitForTimeout(250);
+  const href = await p.evaluate(() => location.href);
+  const p2 = await b.newPage();
+  await p2.goto(href);
+  await p2.waitForTimeout(800);
+  assert.strictEqual(await p2.inputValue("#f"), "14.2");
+  assert.strictEqual(await p2.$eval(".typebar [aria-pressed=true]", e => e.dataset.t), "doublet");
+
+  /* popups */
+  await p.click("button.ib[data-help=swr]");
+  assert.ok(await p.$eval("#help", d => d.open));
+  assert.ok((await p.textContent("#helpTitle")).length > 2);
+  await p.keyboard.press("Escape");
+
+  /* exercise */
+  await p.selectOption("#exSel", "0");
+  await p.click("#exSet");
+  await p.click("#exCheck");
+  assert.ok(!/✓/.test(await p.textContent("#exOut")), "exercise 1 should not pass at the start");
+  await p.fill("#h", "15");
+  await p.dispatchEvent("#h", "input");
+  await p.waitForTimeout(250);
+  await p.click("#exCheck");
+  assert.ok(/✓/.test(await p.textContent("#exOut")), "exercise 1 should pass after raising the antenna");
+
+  /* phone width: no horizontal scroll */
+  await p.setViewportSize({ width: 400, height: 900 });
+  await p.waitForTimeout(300);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 400, "no horizontal scroll at 400px");
+
+  assert.deepStrictEqual(errs, [], "console errors: " + errs.join(" | "));
+  await b.close();
+  srv.close();
+  console.log("e2e smoke test passed");
+})().catch(e => { console.error(e); process.exit(1); });
