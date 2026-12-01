@@ -30,3 +30,9 @@ test("|Gamma| < 1 for every type across the sweep",()=>{
   for(const t of ["dipole","invv","efhw","vert","loop"]){const s=S(t),m=RF.model(s,calc(s).L);
     for(let f=6.7;f<=7.5;f+=.05){const g=RF.gamma(RF.zAt(m,f),50);assert.ok(Math.hypot(g[0],g[1])<1);}}
 });
+test("R12 matches textbook values (0.25λ: 40.8, 0.5λ: -12.5, 1λ: 4.0 ohm)",()=>{
+  const lam=42.25;near(RF.R12(.25*lam,lam),40.8,.2);near(RF.R12(.5*lam,lam),-12.5,.2);near(RF.R12(lam,lam),4.0,.2);
+});
+test("flat-topped low dipole reports a centred takeoff, not an arbitrary edge of the plateau",()=>{
+  const a=RF.analyze(S("dipole",7.1,10),calc(S("dipole")).L);assert.ok(a.takeoff>=60&&a.takeoff<=80,"takeoff "+a.takeoff);
+});
