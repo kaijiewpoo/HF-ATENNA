@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Antenna Atelier</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Noto+Serif+Thai:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><div class="eyebrow">HF Antenna Atelier</div><h1>ออกแบบสายอากาศ HF แสวงเครื่อง</h1></div>
+  <p class="sub">เลือกชนิดสายและย่านความถี่ ดูรูปร่างและความยาวจริงแบบสามมิติ ลากเพื่อหมุน เลื่อนเพื่อซูม</p>
+</header>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="gl"></canvas><div id="labels"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="hint">ลาก = หมุน · เลื่อน/หยิกนิ้ว = ซูม</div>
+  </div>
+  <div class="side">
+    <div class="card">
+      <h2>ตั้งค่า</h2>
+      <label>ย่านความถี่</label>
+      <div class="chips" id="chips"></div>
+      <div class="two">
+        <div class="field"><label for="f">ความถี่ (MHz)</label><input id="f" type="number" step="0.001" min="1" max="60" value="7.1"></div>
+        <div class="field"><label for="wire">ชนิดสาย</label><select id="wire"><option value="1">สายเปลือย</option><option value="0.97">สายหุ้มฉนวน</option></select></div>
+      </div>
+      <div class="field" style="margin:0"><label for="h">ความสูงติดตั้ง <span class="rv" id="hv"></span></label><input id="h" type="range" min="3" max="30" step="0.5" value="10"></div>
+    </div>
+    <div class="card">
+      <div class="bigsub" id="mainName"></div>
+      <div class="big" id="main"></div>
+      <div class="bigsub" id="mainFt"></div>
+      <table><thead><tr><th>รายการ</th><th>เมตร</th><th>ฟุต</th></tr></thead><tbody id="rows"></tbody></table>
+      <button class="btn" id="copy">คัดลอกผลคำนวณ</button>
+    </div>
+    <div class="card">
+      <h2>การป้อนสัญญาณ</h2>
+      <dl id="meta"></dl>
+      <div class="warn" id="warn"></div>
+      <p class="note">ค่าเป็นจุดเริ่มต้น ให้ตัดยาวกว่า 5% แล้วค่อยๆ ตัดปลายจนค่า SWR ต่ำสุดที่ความถี่ใช้งาน ด้วย SWR meter หรือ NanoVNA</p>
+    </div>
+  </div>
+</div>
+<footer>การส่งวิทยุต้องมีใบอนุญาตและใช้ความถี่ตามที่ กสทช. กำหนด ติดตั้งให้ห่างสายไฟฟ้าแรงสูงเสมอ และต่อกราวด์/สายล่อฟ้าที่จุดเข้าอาคาร</footer>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="src/calc.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

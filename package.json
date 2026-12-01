@@ -1,0 +1,7 @@
+{
+  "name": "hf-antenna-atelier",
+  "version": "0.1.0",
+  "description": "3D homebrew HF antenna calculator (Dipole, Inverted-V, EFHW, Vertical, Loop)",
+  "license": "MIT",
+  "scripts": { "test": "node --test test/*.test.js", "start": "python3 -m http.server 8080" }
+}
