@@ -85,6 +85,18 @@ function bandwidth(m,z0){
   while(ok(lo-st)&&lo>m.f0*0.8)lo-=st;while(ok(hi+st)&&hi<m.f0*1.2)hi+=st;
   return {lo,hi};
 }
-root.AntennaRF={analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
+
+/* ---- feedline: transforms the load reflection coefficient to the transmitter end ----
+   a = matched loss in dB per 100 m at 10 MHz (scales with sqrt(f)), vf = velocity factor. Typical published values. */
+const CABLES={rg58:{name:"RG-58",vf:.66,a:4.6},rg8x:{name:"RG-8X",vf:.78,a:3.8},rg213:{name:"RG-213",vf:.66,a:2.1},lmr400:{name:"LMR-400",vf:.85,a:1.55}};
+function feedIn(gL,f,cable,len){
+  if(!cable||!(len>0))return {g:gL,loss:0};
+  const al=cable.a*Math.sqrt(f/10)/100/8.685889638,be=TAU*f/(cable.vf*299.79),mag=Math.exp(-2*al*len),ph=-2*be*len;
+  const g=[mag*(gL[0]*Math.cos(ph)-gL[1]*Math.sin(ph)),mag*(gL[0]*Math.sin(ph)+gL[1]*Math.cos(ph))];
+  const pl=1-(gL[0]**2+gL[1]**2),pin=1-(g[0]**2+g[1]**2);
+  return {g,loss:-10*Math.log10(Math.max(mag*pl/pin,1e-9))};
+}
+const zFromGamma=(g,z0)=>{const z=cdiv([1+g[0],g[1]],[1-g[0],-g[1]]);return [z[0]*z0,z[1]*z0];};
+root.AntennaRF={CABLES,feedIn,zFromGamma,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
 if(typeof module!=="undefined")module.exports=root.AntennaRF;
 })(typeof window!=="undefined"?window:globalThis);
