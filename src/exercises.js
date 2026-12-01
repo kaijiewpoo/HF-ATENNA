@@ -1,0 +1,38 @@
+/* Classroom exercises. setup = starting state; solution = one state that passes (used by tests);
+   check(c) -> {ok, msg} where c = {S, A (pattern analysis), R (calc result), MD (impedance model), loss (feedline loss dB at f)} */
+(function(root){
+const n1=x=>x.toFixed(1);
+const need=(c,t)=>c.S.type!==t?{ok:false,msg:"โจทย์นี้ใช้สายอากาศชนิดอื่น กดปุ่ม \"ตั้งค่าโจทย์\" เพื่อเริ่มใหม่"}:null;
+const EX=[
+{id:"dx",title:"DX ด้วย Dipole 40 ม.",text:"Dipole ติดตั้งต่ำเกินไป ลำคลื่นพุ่งขึ้นฟ้า ปรับ <b>ความสูง</b> ให้มุมยกสูงสุด <b>ไม่เกิน 45°</b> เพื่อให้เหมาะกับการติดต่อระยะไกล (DX)",
+ setup:{type:"dipole",f:7.1,H:5},solution:{H:15},
+ check:c=>need(c,"dipole")||(c.A.takeoff<=45?{ok:true,msg:`ถูกต้อง มุมยก ${c.A.takeoff}° เมื่อสูง ${c.S.H} ม. (≈ ${n1(c.S.H/c.R.lam)}λ) ยิ่งสูงเทียบกับ λ มุมยกยิ่งต่ำ`}:{ok:false,msg:`มุมยกยังเป็น ${c.A.takeoff}° ต้องไม่เกิน 45° ลองเพิ่มความสูง`}),
+ hint:"มุมยกต่ำเมื่อสายสูงอย่างน้อยประมาณ 0.3λ ขึ้นไป ที่ 7.1 MHz λ = 42 ม. ลองเลื่อนแถบความสูงแล้วดูค่าในกล่อง \"รูปแบบการแผ่คลื่น\""},
+{id:"nvis",title:"NVIS: ลดความสูงให้ชี้ขึ้นฟ้า",text:"ต้องการติดต่อระยะใกล้ในภูเขา (0–500 กม.) ด้วย NVIS Dipole ที่ตอนนี้สูงเกินไป ปรับ <b>ความสูง</b> ให้มุมยกสูงสุด <b>ตั้งแต่ 80° ขึ้นไป</b>",
+ setup:{type:"nvis",f:7.1,H:20},solution:{H:4},
+ check:c=>need(c,"nvis")||(c.A.takeoff>=80?{ok:true,msg:`ถูกต้อง มุมยก ${c.A.takeoff}° ที่ความสูง ${c.S.H} ม. (≈ ${n1(c.S.H/c.R.lam)}λ) NVIS ใช้สายต่ำกว่า ≈ 0.25λ`}:{ok:false,msg:`มุมยกยังเป็น ${c.A.takeoff}° ต้องถึง 80° ลองลดความสูง`}),
+ hint:"NVIS ต้องการให้สายอยู่ต่ำ ประมาณ 0.1–0.25λ ดูแถว \"ความสูงที่แนะนำ\" ในตารางผลคำนวณ"},
+{id:"whip",title:"เสาแส้ 3 ม. ประสิทธิภาพต่ำ",text:"เสาแส้ 3 ม. ที่ 4 MHz ส่งออกได้เพียงไม่กี่เปอร์เซ็นต์ ปรับ <b>ความถี่</b> หรือ <b>ความยาวเสา</b> ให้ประสิทธิภาพ <b>ตั้งแต่ 50% ขึ้นไป</b>",
+ setup:{type:"whip",f:4,whipL:3},solution:{f:18.1},
+ check:c=>need(c,"whip")||(c.R.eta>=0.5?{ok:true,msg:`ถูกต้อง ประสิทธิภาพ ${(c.R.eta*100).toFixed(0)}% ที่ ${c.S.f} MHz เสา ${c.S.whipL} ม. (h/λ = ${(c.S.whipL/c.R.lam).toFixed(2)}) เสายาวขึ้นเมื่อเทียบกับ λ ต้านทานแผ่คลื่น Rr สูงขึ้นมาก`}:{ok:false,msg:`ประสิทธิภาพ ${(c.R.eta*100).toFixed(0)}% ยังไม่ถึง 50%`}),
+ hint:"ความต้านทานแผ่คลื่น Rr แปรตาม (h/λ)² เสาสั้นมากมี Rr ต่ำกว่าความต้านทานกราวด์ที่ 10 Ω หลายเท่า กำลังส่วนใหญ่จึงสูญเสียเป็นความร้อน ลองเพิ่มความถี่"},
+{id:"coax",title:"สายนำสัญญาณสูญเสียมาก",text:"Dipole 10 ม. ที่ 28.5 MHz ต่อ RG-58 ยาว 50 ม. กำลังหายไปในสายมาก เปลี่ยน <b>ชนิดสาย</b> หรือ <b>ความยาว</b> ให้ <b>สูญเสียรวมไม่เกิน 2 dB</b>",
+ setup:{type:"dipole",f:28.5,H:10,cable:"rg58",len:50},solution:{cable:"rg213"},
+ check:c=>c.loss<=2?{ok:true,msg:`ถูกต้อง สูญเสียรวม ${c.loss.toFixed(2)} dB กับ ${c.S.cable?c.S.cable.toUpperCase():"ไม่มีสาย"} ยาว ${c.S.len} ม. (ความถี่สูง สายยาวและสายเล็ก = เสียมาก)`}:{ok:false,msg:`สูญเสียรวม ${c.loss.toFixed(2)} dB ยังเกิน 2 dB`},
+ hint:"ลองเปลี่ยนเป็น RG-213 หรือ LMR-400 หรือย่นสายให้สั้นลง สายหนากว่าสูญเสียต่อเมตรน้อยกว่า"},
+{id:"invv",title:"Inverted-V ปลอดภัย",text:"Inverted-V 80 ม. ปลายสายอยู่ต่ำจนมีคนเดินชนได้ ปรับ <b>ความสูงเสา</b> ให้ปลายสายสูงจากพื้น <b>ตั้งแต่ 2.5 ม.</b>",
+ setup:{type:"invv",f:3.6,H:8},solution:{H:13},
+ check:c=>need(c,"invv")||(c.R.end>=2.5?{ok:true,msg:`ถูกต้อง ปลายสายสูง ${n1(c.R.end)} ม. เมื่อเสาสูง ${c.S.H} ม. ปลายห่อลงไป ½ ของความยาวขา`}:{ok:false,msg:`ปลายสายสูงเพียง ${n1(Math.max(c.R.end,0))} ม. ยังไม่ถึง 2.5 ม.`}),
+ hint:"ปลายสายต่ำกว่ายอดเสาอยู่ครึ่งหนึ่งของความยาวขา ที่ 3.6 MHz ขาละ ≈ 19 ม. จึงต้องใช้เสาสูงมาก หรือเพิ่มความสูงให้ถึงตามต้องการ"},
+{id:"longwire",title:"Long Wire: บีบลำให้แคบ",text:"ลวดยาวต้องการให้ลำหลักชี้ใกล้แนวลวดมากขึ้น ปรับ <b>จำนวนครึ่งคลื่น (n)</b> ให้มุมลำหลักห่างจากแนวสาย <b>ไม่เกิน 30°</b>",
+ setup:{type:"longwire",f:7.1,H:10,n:2},solution:{n:6},
+ check:c=>need(c,"longwire")||(c.R.psi<=30?{ok:true,msg:`ถูกต้อง n = ${c.S.n} ลวดยาว ${n1(c.R.L)} ม. (${n1(c.R.L/c.R.lam)}λ) ลำหลักเอียงจากแนวสาย ${c.R.psi.toFixed(0)}° ยิ่งยาวยิ่งเข้าหาแนวสาย`}:{ok:false,msg:`ยังเอียงจากแนวสาย ${c.R.psi.toFixed(0)}° ต้องไม่เกิน 30°`}),
+ hint:"ลวดยาวขึ้น ลำหลักจะค่อยๆ ชิดแนวสาย แต่ต้องใช้พื้นที่มากขึ้น ลองเพิ่ม n ทีละ 1"},
+{id:"doublet",title:"Doublet: ย่านที่จูนยาก",text:"Doublet ตัดไว้ครึ่งคลื่นที่ 7.1 MHz ใช้หลายย่านด้วย ATU แต่ที่บางย่านลวดยาวเท่ากับจำนวนเต็มของแลมบ์ดา อิมพีแดนซ์สูงมาก เปลี่ยน <b>ความถี่ใช้งาน</b> ไปหาย่านที่ <b>ความต้านทานที่จุดป้อนเกิน 2,000 Ω</b>",
+ setup:{type:"doublet",f:7.1,H:10,fd:7.1},solution:{f:14.2},
+ check:c=>need(c,"doublet")||(()=>{const z=c.MD.zf(c.S.f);return z[0]>2000?{ok:true,msg:`ถูกต้อง ที่ ${c.S.f} MHz ลวดยาว ${c.R.ratio.toFixed(2)}λ กระแสที่จุดป้อนต่ำมาก R ≈ ${Math.round(z[0]).toLocaleString("en-US")} Ω ATU จูนยาก (ใช้สายคู่เปิดเพราะสูญเสียน้อยแม้ SWR สูง)`}:{ok:false,msg:`ที่ ${c.S.f} MHz R ≈ ${Math.round(z[0]).toLocaleString("en-US")} Ω ยังไม่เกิน 2,000 Ω`};})(),
+ hint:"ที่ 7.1 MHz ลวดยาว ½λ ลองหาความถี่ที่ลวดยาว ≈ 1λ ซึ่งเป็นสองเท่า ≈ 14.2 MHz (ดูแถว \"ความยาวไฟฟ้า\")"}
+];
+root.EXERCISES=EX;
+if(typeof module!=="undefined")module.exports=EX;
+})(typeof window!=="undefined"?window:globalThis);

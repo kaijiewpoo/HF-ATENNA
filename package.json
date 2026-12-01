@@ -3,5 +3,6 @@
   "version": "0.1.0",
   "description": "3D homebrew HF antenna calculator (Dipole, Inverted-V, EFHW, Vertical, Loop)",
   "license": "MIT",
-  "scripts": { "test": "node --test test/*.test.js", "start": "python3 -m http.server 8080" }
+  "scripts": { "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e/smoke.js", "start": "python3 -m http.server 8080" }
 }

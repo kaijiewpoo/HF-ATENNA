@@ -1,3 +1,15 @@
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:300;font-display:swap;src:url("../fonts/ibm-plex-sans-thai-thai-300-normal.woff2") format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:300;font-display:swap;src:url("../fonts/ibm-plex-sans-thai-latin-300-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/ibm-plex-sans-thai-thai-400-normal.woff2") format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/ibm-plex-sans-thai-latin-400-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/ibm-plex-sans-thai-thai-500-normal.woff2") format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/ibm-plex-sans-thai-latin-500-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:600;font-display:swap;src:url("../fonts/ibm-plex-sans-thai-thai-600-normal.woff2") format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:600;font-display:swap;src:url("../fonts/ibm-plex-sans-thai-latin-600-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:300;font-display:swap;src:url("../fonts/noto-serif-thai-thai-300-normal.woff2") format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:300;font-display:swap;src:url("../fonts/noto-serif-thai-latin-300-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/noto-serif-thai-thai-400-normal.woff2") format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/noto-serif-thai-latin-400-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Layout: a bright 3D stage on the left, a quiet instrument panel on the right; stacked on phones. */
 :root{
   --bg:#EDF2F7; --bg2:#FFFFFF; --ink:#172230; --muted:#5E6C7D; --line:#D5DDE6;
@@ -95,3 +107,23 @@ table.mini td{padding:5px 6px;border-top:1px solid var(--line);text-align:left}
 .hrel{padding:10px 20px 16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .hrel::before{content:"ดูเพิ่ม";font-size:.75rem;color:var(--muted);margin-right:4px}
 .hbody .chips{margin-bottom:6px}
+
+.typebar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.tgrp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tlab{font-size:.68rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-right:2px}
+.typebar .tab{background:var(--bg2)}
+.typebar .tab[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tabs{justify-content:flex-end}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btnrow .btn{margin-top:0}
+.extext{font-size:.92rem;margin:10px 0 0}
+#exOut{margin-top:12px}
+#cutsheet{display:none}
+@media print{
+  body{background:#fff;padding:0}.wrap,dialog,footer{display:none!important}
+  #cutsheet{display:block!important;font-family:var(--sans);color:#000;padding:8mm}
+  #cutsheet h1{font-family:var(--serif);font-weight:400;font-size:20pt;margin:0 0 4mm}
+  #cutsheet table{width:100%;border-collapse:collapse;margin:4mm 0}
+  #cutsheet td,#cutsheet th{border:1px solid #888;padding:2mm 3mm;text-align:left;font-size:11pt}
+  #cutsheet ol,#cutsheet ul{font-size:11pt;line-height:1.5}
+  #cutsheet .box{border:1px solid #888;padding:3mm;margin-top:4mm;font-size:10pt}
+}

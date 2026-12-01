@@ -1,8 +1,9 @@
 (function(){
 const $=id=>document.getElementById(id);
-const TYPES={dipole:"Dipole",invv:"Inverted-V",efhw:"End-Fed ½λ",vert:"Vertical ¼λ",loop:"Full-wave Loop"};
+const TYPES={dipole:"Dipole",invv:"Inverted-V",efhw:"End-Fed ½λ",vert:"Vertical ¼λ",loop:"Full-wave Loop",whip:"เสาแส้ (Whip)",nvis:"NVIS Dipole",sloper:"Sloper ¼λ",longwire:"Long Wire",doublet:"Doublet + ATU"};
+const GROUPS=[["พื้นฐาน",["dipole","invv","efhw","vert","loop"]],["สายอากาศสนาม",["whip","nvis","sloper","longwire","doublet"]]];
 const BANDS=[["80 ม.",3.6],["40 ม.",7.1],["30 ม.",10.12],["20 ม.",14.2],["17 ม.",18.1],["15 ม.",21.2],["12 ม.",24.94],["10 ม.",28.5]];
-const S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10};
+const S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10,whipL:3,n:4,fd:7.1};
 let showLobe=true,sweepPct=0,A=null,MD=null,lobe=null;
 const ft=m=>m*3.28084, n2=x=>x.toFixed(2);
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -52,8 +53,8 @@ function build(){
   labelsEl.innerHTML="";labels=[];pulses=[];
   const R=AntennaCalc.calc(S),{type,H}=S,L=R.L;
   A=AntennaRF.analyze(S,L);MD=AntennaRF.model(S,L);
-  E=Math.max(type==="vert"?Math.max(L*1.7,L*.5+7):type==="loop"?L/4*2.4:Math.max(L,H*1.3),6);
-  const wr=Math.max(E*.0038,.025), mr=wr*1.9;
+  E=Math.max(type==="vert"?Math.max(L*1.7,L*.5+7):type==="loop"?L/4*2.4:type==="whip"?Math.max(L*2.4,8):Math.max(L,H*1.3),6);
+  const wr=Math.min(Math.max(E*.0038,.025),.2), mr=wr*1.9;
 
   /* ground, compass rings, pulses */
   const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");
@@ -108,6 +109,49 @@ function build(){
     box(f,wr*7,wr*7,wr*7,M.ink);coax(f,wr);
     label("ด้านละ "+mfmt(s),V(0,y0+s,0));label("เส้นรอบวง "+mfmt(L),V(0,y0+s*.5,0));label("จุดป้อน",f,true);focusY=y0+s*.5;
   }
+
+  if(type==="nvis"){
+    const a=V(-L/2,H,0),b=V(L/2,H,0),f=V(0,H,0),rl=L*1.05;
+    cyl(a,f,wr,M.wire);cyl(f,b,wr,M.wire);
+    [a,b].forEach(p=>{ball(p,wr*2.6,M.acc);mast(p.x,0,H+.3,mr);});
+    box(f,wr*7,wr*7,wr*7,M.ink);coax(f,wr);cyl(V(-rl/2,.08,0),V(rl/2,.08,0),wr*.7,M.rope);
+    label("ข้างละ "+mfmt(L/2),lerpV(a,f,.5).setY(H+.2));label("ข้างละ "+mfmt(L/2),lerpV(f,b,.5).setY(H+.2));label("ลวดสะท้อนบนพื้น",V(rl*.3,.5,0));label("จุดป้อน",f,true);
+  }
+  if(type==="whip"){
+    const body=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.3,1.7),new THREE.MeshStandardMaterial({color:0xD3DCE6,roughness:.7}));body.position.set(0,1.3,0);body.castShadow=true;world.add(body);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(1.2,.7,1.6),new THREE.MeshStandardMaterial({color:0xC2CDD9,roughness:.7}));cab.position.set(1.0,2.0,0);cab.castShadow=true;world.add(cab);
+    [[-1.2,.85],[-1.2,-.85],[1.2,.85],[1.2,-.85]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.3,24),M.ink);w.rotation.x=Math.PI/2;w.position.set(x,.45,z);w.castShadow=true;world.add(w);});
+    const base=V(-1.2,1.95,0),cb=V(-1.2,2.3,0),top=V(-1.2,2.3+L,0);
+    cyl(base,cb,.09,M.acc);cyl(cb,top,wr*.6,M.alu,wr*1.4);ball(top,wr*1.6,M.acc);
+    label("เสาแส้ "+mfmt(L),V(-1.2,2.3+L*.6,0));label("ขดโหลด + ATU",cb,true);label("กราวด์ = ตัวรถ",V(0,.2,0));
+    focusY=(2.3+L)/2;
+  }
+  if(type==="sloper"){
+    const g=AntennaRF.sloperGeom(H,L),top=V(0,H,0),end=V(g.dx,H-g.dv,0);
+    mast(0,0,H+.2,mr);cyl(top,end,wr,M.wire);ball(end,wr*2.6,M.acc);rope(end,V(end.x*1.08,0,0),wr);
+    box(top,wr*7,wr*7,wr*7,M.ink);coax(V(-.1,H-.05,0),wr);
+    label("ลวดสลิง "+mfmt(L),lerpV(top,end,.5));label("จุดป้อน (ยอดเสา)",top.clone().setY(H+.5),true);label("มุม "+Math.round(g.ang)+"° จากแนวดิ่ง",V(g.dx*.35,H-g.dv*.2,0));
+  }
+  if(type==="longwire"){
+    const hf=2.2,dh=H-hf;let hr,yb;
+    if(L>dh){hr=Math.sqrt(L*L-dh*dh);yb=H;}else{hr=0;yb=hf+L;}
+    const a=V(-hr/2,hf,0),b=V(hr/2,yb,0),cp=Math.min(15/S.f*S.k*1.1,E*.4),mid=lerpV(a,b,.5);
+    cyl(a,b,wr,M.wire);ball(b,wr*2.6,M.acc);mast(b.x,0,yb+.3,mr);
+    box(a,Math.max(wr*14,.35),Math.max(wr*10,.3),Math.max(wr*8,.25),M.acc);
+    cyl(a,V(a.x-cp,.35,.5),wr*.7,M.wire);rope(a,V(a.x,0,0),wr);coax(a,wr);
+    label("ลวด "+mfmt(L)+" ("+(S.n||4)+" ครึ่งคลื่น)",mid.clone().setY(mid.y+.4));label("ATU",a.clone().setY(hf+.8),true);label("counterpoise",V(a.x-cp*.5,.7,.5));
+  }
+  if(type==="doublet"){
+    const a=V(-L/2,H,0),b=V(L/2,H,0),f=V(0,H,0),ay=Math.max(1.2,H*.15),gap=Math.max(wr*5,.12),bw=Math.max(E*.035,.3);
+    cyl(a,f,wr,M.wire);cyl(f,b,wr,M.wire);
+    [a,b].forEach(p=>{ball(p,wr*2.6,M.acc);mast(p.x,0,H+.3,mr);});
+    box(f,wr*7,wr*7,wr*7,M.ink);
+    cyl(V(0,H,-gap/2),V(0,ay+bw*.5,-gap/2),wr*.55,M.ink);cyl(V(0,H,gap/2),V(0,ay+bw*.5,gap/2),wr*.55,M.ink);
+    for(let i=1;i<=7;i++){const y=H-(H-ay-bw*.5)*i/8;cyl(V(0,y,-gap/2),V(0,y,gap/2),wr*.35,M.rope);}
+    box(V(0,ay,0),bw*1.6,bw,bw,M.acc);coax(V(0,ay-bw*.5,0),wr);
+    label("ข้างละ "+mfmt(L/2),lerpV(a,f,.5).setY(H+.2));label("ข้างละ "+mfmt(L/2),lerpV(f,b,.5).setY(H+.2));
+    label("สายคู่เปิด 450 Ω",V(0,(H+ay)/2,0));label("ATU",V(0,ay+bw*.7,0),true);
+  }
   addLobe();
   controls.target.set(0,focusY,0);controls.minDistance=E*.7;controls.maxDistance=E*5;
   const dir=camera.position.clone().sub(controls.target).normalize();
@@ -130,7 +174,7 @@ function addLobe(){
   const tag=(t,p,acc)=>{label(t,p,acc);labels[labels.length-1].lobe=true;};
   const pk=A.az*Math.PI/180,te=A.takeoff*Math.PI/180;
   tag("แรงสุด "+A.takeoff+"°",V(Math.cos(te)*Math.cos(pk)*sc,Math.sin(te)*sc,Math.cos(te)*Math.sin(pk)*sc),true);
-  if(S.type!=="vert"){tag("ไม่แผ่ (ตามแนวสาย)",V(sc*.7,.4,0));}
+  if(!["vert","whip","sloper"].includes(S.type)){tag("ไม่แผ่ (ตามแนวสาย)",V(sc*.7,.4,0));}
   pulses.forEach(p=>p.visible=!showLobe);
 }
 
@@ -155,10 +199,17 @@ function render(){
   $("mainName").textContent=TYPES[S.type]+" · "+R.name;$("typeHelp").dataset.help="type_"+S.type;
   $("main").innerHTML=n2(R.L)+"<small>เมตร</small>";
   $("mainFt").textContent="≈ "+n2(ft(R.L))+" ฟุต · λ = "+n2(R.lam)+" ม.";
-  $("rows").innerHTML=R.rows.map(r=>`<tr><td>${r[0]}${/\+5%/.test(r[0])?ib("cut"):""}${/Counterpoise/.test(r[0])?ib("counterpoise"):""}${/เรเดียล/.test(r[0])?ib("radials"):""}</td><td class="v">${n2(r[1])}</td><td>${n2(ft(r[1]))}</td></tr>`).join("");
-  $("meta").innerHTML=`<dt>อิมพีแดนซ์ที่จุดป้อน${ib("impedance")}</dt><dd>${R.z}</dd><dt>อุปกรณ์แมตช์${ib(S.type==="efhw"?"unun":"balun")}</dt><dd>${R.bal}</dd><dt>สายนำสัญญาณ</dt><dd>${R.feed}</dd>`;
+  const rowHelp=n=>(/\+5%/.test(n)?ib("cut"):"")+(/Counterpoise/.test(n)?ib("counterpoise"):"")+(/เรเดียล/.test(n)?ib("radials"):"")+(/ขดลวดโหลด/.test(n)?ib("loading"):"")+(/ประสิทธิภาพ|สูญเสียเทียบ/.test(n)?ib("whipeff"):"")+(/Rr/.test(n)?ib("rr"):"")+(/มุมลำหลัก/.test(n)?ib("psi"):"")+(/ความสูงที่แนะนำ/.test(n)?ib("nvis"):"")+(/ลวดสะท้อน/.test(n)?ib("reflector"):"")+(/แลมบ์ดา|ความยาวไฟฟ้า/.test(n)?ib("elec"):"");
+  $("rows").innerHTML=R.rows.map(r=>r[2]?`<tr><td>${r[0]}${rowHelp(r[0])}</td><td class="v" colspan="2">${r[1].toFixed(r[2]==="%"||r[2]==="°"?0:2)} ${r[2]}</td></tr>`:`<tr><td>${r[0]}${rowHelp(r[0])}</td><td class="v">${n2(r[1])}</td><td>${n2(ft(r[1]))}</td></tr>`).join("");
+  $("meta").innerHTML=`<dt>อิมพีแดนซ์ที่จุดป้อน${ib("impedance")}</dt><dd>${R.z}</dd><dt>อุปกรณ์แมตช์${ib(S.type==="efhw"?"unun":/ATU|เครื่องจูน/.test(R.bal)&&S.type!=="longwire"?"atu":S.type==="longwire"?"atu":"balun")}</dt><dd>${R.bal}</dd><dt>สายนำสัญญาณ</dt><dd>${R.feed}</dd>`;
   const w=$("warn");
-  if(S.type==="invv"&&R.end<1.5){w.className="warn";w.textContent="ปลายสายต่ำกว่า 1.5 ม. เสี่ยงต่อผู้ผ่านไปมา เพิ่มความสูงหรือใช้ปลายพับขึ้น";}
+  const ok=(t)=>{w.className="warn ok";w.textContent=t;},bad=(t)=>{w.className="warn";w.textContent=t;};
+  if(S.type==="whip"){R.effDb<-6?bad(`ประสิทธิภาพต่ำ ≈ ${(R.eta*100).toFixed(0)}% (−${(-R.effDb).toFixed(1)} dB) เสาสั้นเมื่อเทียบกับความยาวคลื่น เพิ่มความยาวเสา ปรับปรุงกราวด์ หรือใช้ความถี่ที่สูงขึ้น`):ok(`ประสิทธิภาพพอใช้ ≈ ${(R.eta*100).toFixed(0)}% (−${(-R.effDb).toFixed(1)} dB) ต้องใช้ ATU จูนเสาทุกครั้งที่เปลี่ยนความถี่`);}
+  else if(S.type==="sloper"){R.end<2.5?bad(`ปลายล่างสูงจากพื้นเพียง ${n2(R.end)} ม. ควรสูงพ้นศีรษะ (≥ 2.5 ม.) เพิ่มความสูงเสาหรือทำเครื่องหมายให้เห็นชัด`):ok("ใช้เสาเดียว ติดตั้งเร็ว ผูกปลายล่างด้วยเชือกฉนวน ระวังให้ห่างคนและสายไฟ");}
+  else if(S.type==="nvis"){S.H>0.3*R.lam?bad(`สูง ${S.H} ม. มากกว่า 0.3λ (${n2(0.3*R.lam)} ม.) มุมยกจะต่ำลง ไม่ใช่ NVIS เหมาะ ≈ ${n2(0.15*R.lam)} ม.`):ok(`ความสูงเหมาะกับ NVIS (≈ 0.1–0.25λ = ${n2(0.1*R.lam)}–${n2(0.25*R.lam)} ม.) ลำคลื่นชี้ขึ้นเกือบตั้งฉาก ใช้ติดต่อระยะใกล้ 0–500 กม.`);}
+  else if(S.type==="longwire"){ok(`ลำหลักเอียงเข้าหาแนวสาย ≈ ${R.psi.toFixed(0)}° ยิ่ง n มาก ยิ่งแคบและชี้ตามแนวลวด ต้องมี ATU และ counterpoise`);}
+  else if(S.type==="doublet"){Math.abs(R.ratio-Math.round(R.ratio))<0.08&&Math.round(R.ratio)>=1?bad(`ที่ความถี่นี้ลวดยาว ≈ ${Math.round(R.ratio)}λ จุดป้อนเป็นจุดกระแสต่ำ อิมพีแดนซ์สูงมาก ATU อาจจูนไม่ได้ ลองเลื่อนความถี่หรือเปลี่ยนความยาวลวด`):ok(`ลวดยาว ${n2(R.ratio)}λ ที่ความถี่นี้ ใช้ได้หลายย่านด้วย ATU และสายคู่เปิด ลำคลื่นจะเปลี่ยนรูปตามความถี่`);}
+  else if(S.type==="invv"&&R.end<1.5){w.className="warn";w.textContent="ปลายสายต่ำกว่า 1.5 ม. เสี่ยงต่อผู้ผ่านไปมา เพิ่มความสูงหรือใช้ปลายพับขึ้น";}
   else if(S.type==="vert"){w.className="warn ok";w.textContent="แท่งตั้งมีมุมแผ่ต่ำ เหมาะ DX วางเรเดียลอย่างน้อย 4 เส้นให้แผ่ออกสมมาตร";}
   else if(S.type==="loop"&&S.H<R.L/4+2){w.className="warn";w.textContent="ความสูงน้อยกว่าด้านของลูป จึงตั้งขอบล่างไว้ที่ 2 ม.";}
   else if(H<R.lam/4){w.className="warn";w.textContent=`ความสูง ${H} ม. ต่ำกว่า ¼λ (${n2(R.lam/4)} ม.) ลำคลื่นจะชี้ขึ้นสูง เหมาะระยะใกล้ (NVIS)`;}
@@ -166,14 +217,46 @@ function render(){
   w.insertAdjacentHTML("beforeend",ib("height"));
   $("hv").textContent=H.toFixed(1)+" ม.";
   document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(parseFloat(c.dataset.f)===f)));
-  renderPattern();renderSmith();renderSwr();
+  renderPattern();renderSmith();renderSwr();writeHash();
 }
 function update(){build();render();}
-$("tabs").innerHTML=Object.entries(TYPES).map(([k,v])=>`<button class="tab" data-t="${k}" aria-pressed="${k===S.type}">${v}</button>`).join("");
-$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab[data-t]");if(!b)return;S.type=b.dataset.t;document.querySelectorAll(".tab[data-t]").forEach(t=>t.setAttribute("aria-pressed",String(t===b)));update();});
+$("types").innerHTML=GROUPS.map(([g,ks])=>`<div class="tgrp" role="group" aria-label="${g}"><span class="tlab">${g}</span>${ks.map(k=>`<button type="button" class="tab" data-t="${k}" aria-pressed="${k===S.type}">${TYPES[k]}</button>`).join("")}</div>`).join("");
+$("types").addEventListener("click",e=>{const b=e.target.closest(".tab[data-t]");if(!b)return;setType(b.dataset.t);});
+function setType(t){
+  if(!TYPES[t]||t===S.type)return;
+  const prev=S.type;S.type=t;
+  if(t==="nvis")S.H=3;else if(prev==="nvis"&&S.H<5)S.H=10;
+  if(t==="doublet"){S.z0=450;S.cable="ladder";}else if(prev==="doublet"){if(S.z0===450)S.z0=50;if(S.cable==="ladder")S.cable="rg213";}
+  syncControls();update();
+}
+/* push the state S into every control (used after type changes, share links and exercises) */
+function syncControls(){
+  $("f").value=S.f;$("wire").value=String(S.k);$("h").value=S.H;$("wl").value=S.whipL;$("nn").value=S.n;$("fd").value=S.fd;
+  $("z0").value=String(S.z0);$("cable").value=S.cable;$("len").value=S.len;
+  $("fldH").hidden=S.type==="whip";$("fldW").hidden=S.type!=="whip";$("fldN").hidden=S.type!=="longwire";$("fldD").hidden=S.type!=="doublet";
+  $("wlv").textContent=S.whipL.toFixed(1)+" ม.";$("nnv").textContent=S.n+" ครึ่งคลื่น";
+  document.querySelectorAll(".tab[data-t]").forEach(t=>t.setAttribute("aria-pressed",String(t.dataset.t===S.type)));
+}
+let pend=false;function updateSoon(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;update();});}
+/* share link: state lives in the URL hash */
+const HK={t:"type",f:"f",k:"k",h:"H",z:"z0",c:"cable",l:"len",w:"whipL",n:"n",d:"fd"};
+function writeHash(){try{const p=new URLSearchParams();for(const [k,v] of Object.entries(HK))p.set(k,S[v]);history.replaceState(null,"","#"+p.toString());}catch(_){}}
+function readHash(){
+  try{const p=new URLSearchParams(location.hash.slice(1));if(!p.has("t"))return;
+    const num=(k,lo,hi)=>{const v=parseFloat(p.get(k));return v>=lo&&v<=hi?v:undefined;};
+    if(TYPES[p.get("t")])S.type=p.get("t");
+    const set=(key,v)=>{if(v!==undefined)S[key]=v;};
+    set("f",num("f",1,60));set("k",[1,.97].includes(parseFloat(p.get("k")))?parseFloat(p.get("k")):undefined);set("H",num("h",1.5,30));set("z0",[50,75,450].includes(parseFloat(p.get("z")))?parseFloat(p.get("z")):undefined);
+    if(["","rg58","rg8x","rg213","lmr400","ladder"].includes(p.get("c")))S.cable=p.get("c");
+    set("len",num("l",0,60));set("whipL",num("w",1,6));set("n",num("n",2,10));set("fd",num("d",1,30));
+  }catch(_){}
+}
 $("chips").innerHTML=BANDS.map(b=>`<button class="chip" data-f="${b[1]}">${b[0]}</button>`).join("");
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;S.f=parseFloat(b.dataset.f);$("f").value=S.f;update();});
-$("f").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=60){S.f=v;update();}});
+$("f").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=60){S.f=v;updateSoon();}});
+$("wl").addEventListener("input",e=>{S.whipL=parseFloat(e.target.value);$("wlv").textContent=S.whipL.toFixed(1)+" ม.";updateSoon();});
+$("nn").addEventListener("input",e=>{S.n=parseInt(e.target.value,10);$("nnv").textContent=S.n+" ครึ่งคลื่น";updateSoon();});
+$("fd").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=30){S.fd=v;updateSoon();}});
 $("wire").addEventListener("change",e=>{S.k=parseFloat(e.target.value);update();});
 $("tabs").insertAdjacentHTML("beforeend",'<button class="tab tog" id="lobeBtn" aria-pressed="true">ลำคลื่น 3D</button>');
 $("tabs").insertAdjacentHTML("beforeend",ib("lobe3d"));
@@ -182,9 +265,9 @@ $("sw").addEventListener("input",e=>{sweepPct=parseFloat(e.target.value);renderS
 $("cable").addEventListener("change",e=>{S.cable=e.target.value;renderSmith();renderSwr();});
 $("len").addEventListener("input",e=>{S.len=parseFloat(e.target.value);renderSmith();renderSwr();});
 $("z0").addEventListener("change",e=>{S.z0=parseFloat(e.target.value);renderSmith();renderSwr();});
-$("h").addEventListener("input",e=>{S.H=parseFloat(e.target.value);update();});
+$("h").addEventListener("input",e=>{S.H=parseFloat(e.target.value);updateSoon();});
 $("copy").addEventListener("click",()=>{
-  const R=AntennaCalc.calc(S),t=`${TYPES[S.type]} @ ${S.f} MHz\n`+R.rows.map(r=>`${r[0]}: ${n2(r[1])} ม. (${n2(ft(r[1]))} ฟุต)`).join("\n");
+  const R=AntennaCalc.calc(S),t=`${TYPES[S.type]} @ ${S.f} MHz\n`+R.rows.map(r=>r[2]?`${r[0]}: ${n2(r[1])} ${r[2]}`:`${r[0]}: ${n2(r[1])} ม. (${n2(ft(r[1]))} ฟุต)`).join("\n");
   const b=$("copy");const ok=()=>{b.textContent="คัดลอกแล้ว";setTimeout(()=>b.textContent="คัดลอกผลคำนวณ",1500)};
   try{navigator.clipboard.writeText(t).then(ok,()=>{});}catch(_){}
 });
@@ -207,7 +290,7 @@ function renderPattern(){
   for(let a=0;a<180;a+=30){const t=a*Math.PI/180;z+=`<line x1="${150-Rr*Math.cos(t)}" y1="${150+Rr*Math.sin(t)}" x2="${150+Rr*Math.cos(t)}" y2="${150-Rr*Math.sin(t)}" stroke="var(--line)"/>`;}
   d="";A.azim.forEach((v,i)=>{const t=i*3*Math.PI/180,r=pr(v)*Rr;d+=(i?"L":"M")+(150+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
   z+=`<path d="${d}Z" fill="var(--accent)" fill-opacity=".2" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
-  z+=S.type==="vert"?`<circle cx="150" cy="150" r="4.5" fill="var(--ink)"/>`:`<line x1="${150-Rr*.28}" y1="150" x2="${150+Rr*.28}" y2="150" stroke="var(--brass)" stroke-width="4" stroke-linecap="round"/>`;
+  z+=(S.type==="vert"||S.type==="whip")?`<circle cx="150" cy="150" r="4.5" fill="var(--ink)"/>`:`<line x1="${150-Rr*.28}" y1="150" x2="${150+Rr*.28}" y2="150" stroke="var(--brass)" stroke-width="4" stroke-linecap="round"/>`;
   z+=`<text x="${150+3}" y="${150-Rr*2/3+11}" font-size="8.5" fill="var(--muted)">−10 dB</text><text x="${150+3}" y="${150-Rr/3+11}" font-size="8.5" fill="var(--muted)">−20 dB</text>`;
   $("polAz").innerHTML=z;
   $("patMeta").innerHTML=`<dt>มุมยกสูงสุด (takeoff)${ib("takeoff")}</dt><dd>${A.takeoff}°</dd><dt>ความกว้างลำ −3 dB (แนวตั้ง)${ib("beamwidth")}</dt><dd>≈ ${A.bw}°</dd><dt>เกนสูงสุดโดยประมาณ${ib("gain")}</dt><dd>${A.gain.toFixed(1)} dBi</dd>`;
@@ -261,6 +344,31 @@ function renderSwr(){
   $("swrChart").innerHTML=s;
 }
 
+/* ---------- exercises, share link, printable cut sheet ---------- */
+const exCtx=()=>{const R=AntennaCalc.calc(S),o=inOf(S.f);return {S,A,R,MD,loss:o.loss};};
+let exI=0;
+$("exSel").innerHTML=EXERCISES.map((e,i)=>`<option value="${i}">${i+1}. ${e.title}</option>`).join("");
+function showEx(){const e=EXERCISES[exI];$("exText").innerHTML=e.text;$("exOut").hidden=true;}
+$("exSel").addEventListener("change",e=>{exI=parseInt(e.target.value,10);showEx();});
+$("exSet").addEventListener("click",()=>{const e=EXERCISES[exI];
+  Object.assign(S,{k:1,whipL:3,n:4,fd:7.1,cable:"",len:0,z0:50},e.setup);
+  if(S.type==="doublet"){S.z0=450;S.cable="ladder";if(!e.setup.len)S.len=10;}
+  syncControls();update();$("exOut").hidden=true;});
+$("exCheck").addEventListener("click",()=>{const r=EXERCISES[exI].check(exCtx()),o=$("exOut");o.hidden=false;o.className="warn"+(r.ok?" ok":"");o.textContent=(r.ok?"✓ ":"")+r.msg;});
+$("exHint").addEventListener("click",()=>{const o=$("exOut");o.hidden=false;o.className="warn ok";o.textContent="คำใบ้ : "+EXERCISES[exI].hint;});
+showEx();
+$("share").addEventListener("click",()=>{const b=$("share"),done=()=>{b.textContent="คัดลอกลิงก์แล้ว";setTimeout(()=>b.textContent="คัดลอกลิงก์แชร์",1500);};
+  writeHash();try{navigator.clipboard.writeText(location.href).then(done,()=>{b.textContent=location.href;});}catch(_){b.textContent=location.href;}});
+$("printSheet").addEventListener("click",()=>{
+  const R=AntennaCalc.calc(S),rows=R.rows.map(r=>r[2]?`<tr><td>${r[0]}</td><td colspan="2">${r[1].toFixed(r[2]==="%"||r[2]==="°"?0:2)} ${r[2]}</td></tr>`:`<tr><td>${r[0]}</td><td>${n2(r[1])} ม. (${Math.round(r[1]*100)} ซม.)</td><td>${n2(ft(r[1]))} ฟุต</td></tr>`).join("");
+  $("cutsheet").innerHTML=`<h1>ใบตัดสาย: ${TYPES[S.type]}</h1><p>ความถี่ ${S.f} MHz (λ = ${n2(R.lam)} ม.) · ความสูงติดตั้ง ${S.H} ม. · ${S.k===1?"สายเปลือย":"สายหุ้มฉนวน"}</p>
+  <table><thead><tr><th>รายการ</th><th>ความยาว</th><th>ฟุต</th></tr></thead><tbody>${rows}</tbody></table>
+  <p><b>อิมพีแดนซ์ที่จุดป้อน:</b> ${R.z} · <b>อุปกรณ์:</b> ${R.bal} · <b>สายนำสัญญาณ:</b> ${R.feed}</p>
+  ${S.type==="whip"?"<ol><li>ติดเสาบนฐานที่แน่นหนา ต่อกราวด์เข้าตัวรถหรือแผ่นกราวด์ให้สนิท</li><li>ต่อขดลวดโหลด/ATU ที่ฐานเสา แล้วจูนทุกครั้งที่เปลี่ยนความถี่</li><li>ตรวจ SWR ที่ ATU และบันทึกผล</li></ol>":S.type==="doublet"||S.type==="longwire"?"<ol><li>ตัดลวดตามความยาวที่ระบุ (ไม่ต้องเผื่อมาก เพราะใช้ ATU)</li><li>ต่อ ATU และ counterpoise/สายคู่เปิดตามที่ระบุ</li><li>จูนแต่ละย่านแล้วบันทึกค่า ATU</li></ol>":"<ol><li>ตัดลวดให้ยาวกว่าค่าที่คำนวณ 5% ตรงจุดที่ระบุ (ตัดทีหลังง่าย ต่อกลับยาก)</li><li>ติดตั้งในที่โล่ง ห่างสายไฟและโลหะ</li><li>วัด SWR (SWR meter/NanoVNA) แล้วตัดปลายทีละ 2–5 ซม. จน SWR ต่ำสุดที่ความถี่ใช้งาน</li><li>บันทึกผลวัดจริง</li></ol>"}
+  <div class="box"><b>ความปลอดภัย:</b> อยู่ห่างสายไฟฟ้าแรงสูงอย่างน้อยเท่าความสูงเสา+ลวด งดติดตั้งขณะฝนฟ้าคะนอง ต่อกราวด์สายล่อฟ้าที่จุดเข้าอาคาร ห้ามส่งขณะมีผู้อยู่ใกล้สายอากาศ และการส่งต้องมีใบอนุญาตตามที่ กสทช. กำหนด</div>
+  <p style="font-size:9pt;margin-top:6mm">คำนวณด้วย HF Antenna Atelier ค่าเป็นจุดเริ่มต้น ตรวจวัดจริงเสมอ</p>`;
+  window.print();});
+
 /* ---------- loop ---------- */
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(stage);
@@ -274,5 +382,5 @@ function frame(t){
     l.el.style.left=((tmp.x*.5+.5)*w)+"px";l.el.style.top=((-tmp.y*.5+.5)*h)+"px";});
   renderer.render(scene,camera);
 }
-resize();update();requestAnimationFrame(frame);
+readHash();syncControls();resize();update();requestAnimationFrame(frame);
 })();
