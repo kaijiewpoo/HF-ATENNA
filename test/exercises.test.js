@@ -13,5 +13,5 @@ for(const e of EX){
   });
 }
 test("a wrong antenna type is rejected with guidance",()=>{
-  const r=EX.find(e=>e.id==="nvis").check(ctx({...base,type:"dipole"}));assert.strictEqual(r.ok,false);assert.match(r.msg,/ตั้งค่าโจทย์/);
+  const r=EX.find(e=>e.id==="nvis").check(ctx({...base,type:"dipole"}));assert.strictEqual(r.ok,false);assert.match(r.msg,/เริ่มโจทย์/);
 });
