@@ -14,81 +14,110 @@
 <div class="wrap">
 <header>
   <div><div class="eyebrow">HF Antenna Atelier</div><h1>ออกแบบสายอากาศ HF แสวงเครื่อง</h1></div>
-  <div class="hdr-r"><p class="sub">เลือกชนิดสายและย่านความถี่ ดูรูปร่างและความยาวจริงแบบสามมิติ กดปุ่ม <span class="ib static">?</span> เพื่อดูคำอธิบาย</p><button type="button" class="btn ghost" data-help="glossary">ศัพท์ที่ควรรู้</button></div>
+  <div class="toolbar">
+    <button type="button" class="btn" id="tourBtn">▶ เริ่มบทเรียนทีละขั้น</button>
+    <button type="button" class="btn ghost" data-help="howto">คู่มือครู</button>
+    <button type="button" class="btn ghost" data-help="glossary">ศัพท์ที่ควรรู้</button>
+    <div class="seg" role="group" aria-label="ระดับเนื้อหา"><span class="lab">ระดับ</span><button type="button" data-level="basic">พื้นฐาน</button><button type="button" data-level="adv">ขั้นสูง</button></div>
+    <div class="seg" role="group" aria-label="ขนาดตัวอักษร"><span class="lab">ตัวอักษร</span><button type="button" data-scale="1" aria-label="ปกติ">ก</button><button type="button" data-scale="1.15" aria-label="ใหญ่" class="s2">ก</button><button type="button" data-scale="1.3" aria-label="ใหญ่มาก (จอโปรเจกเตอร์)" class="s3">ก</button></div>
+  </div>
 </header>
+<nav class="steps" id="steps" aria-label="ขั้นตอนการออกแบบ"></nav>
 <div class="app">
   <div class="col">
-  <nav class="typebar" id="types" aria-label="เลือกชนิดสายอากาศ"></nav>
-  <div class="stage" id="stage">
+  <section class="card" id="s1" data-step="1">
+    <h2><span class="num">1</span>เลือกชนิดสายอากาศ</h2>
+    <nav class="typebar" id="types" aria-label="เลือกชนิดสายอากาศ"></nav>
+    <p class="typedesc" id="typeDesc"></p>
+  </section>
+  <section class="stage" id="s4" data-step="4">
     <canvas id="gl"></canvas><div id="labels"></div>
+    <div class="stagetitle"><span class="num">4</span>รูปร่างจริงแบบ 3 มิติ</div>
     <div class="tabs" id="tabs"></div>
-    <div class="hint">ลาก = หมุน · เลื่อน/หยิกนิ้ว = ซูม</div>
-  </div>
-  <div class="card" id="patCard">
-    <h2>รูปแบบการแผ่คลื่น (Radiation pattern)<button type="button" class="ib" data-help="pattern" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+    <div class="hint">ลาก = หมุน · เลื่อน/หยิกนิ้ว = ซูม · ป้ายบอกความยาวจริงแต่ละส่วน</div>
+  </section>
+  <section class="card" id="s5" data-step="5">
+    <h2><span class="num">5</span>ทิศทางการแผ่คลื่น<button type="button" class="ib" data-help="pattern" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+    <div class="stats" id="patMeta"></div>
     <div class="polars">
-      <figure><svg id="polEl" viewBox="0 0 300 175" role="img" aria-label="รูปแบบการแผ่คลื่นแนวตั้ง"></svg><figcaption>ภาพตัดแนวตั้ง (มุมยก) ในทิศที่แรงสุด<button type="button" class="ib" data-help="elevcut" aria-label="อธิบายเพิ่มเติม">?</button></figcaption></figure>
-      <figure><svg id="polAz" viewBox="0 0 300 300" role="img" aria-label="รูปแบบการแผ่คลื่นแนวนอน"></svg><figcaption>ภาพตัดแนวนอน (มองจากด้านบน) ที่มุมยกสูงสุด<button type="button" class="ib" data-help="azcut" aria-label="อธิบายเพิ่มเติม">?</button></figcaption></figure>
+      <figure><figcaption>มองจากด้านข้าง: คลื่นพุ่งขึ้นมุมเท่าไร<button type="button" class="ib" data-help="elevcut" aria-label="อธิบายเพิ่มเติม">?</button></figcaption><svg id="polEl" viewBox="0 0 300 175" role="img" aria-label="รูปแบบการแผ่คลื่นแนวตั้ง"></svg></figure>
+      <figure><figcaption>มองจากด้านบน: คลื่นไปทิศไหน<button type="button" class="ib" data-help="azcut" aria-label="อธิบายเพิ่มเติม">?</button></figcaption><svg id="polAz" viewBox="0 0 300 300" role="img" aria-label="รูปแบบการแผ่คลื่นแนวนอน"></svg></figure>
     </div>
-    <dl id="patMeta"></dl>
-    <p class="note">คำนวณจากสูตรวิเคราะห์ บนพื้นดินเฉลี่ย (εr = 13, σ = 5 mS/m) วงแหวนคือ 0, −10, −20 dB เป็นค่าประมาณเพื่อการเรียนรู้ ไม่ใช่การจำลองแบบ NEC</p>
-  </div>
-  <div class="card">
-    <h2>SWR เทียบความถี่<button type="button" class="ib" data-help="swrchart" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+    <p class="note">ยิ่งเส้นห่างจากจุดศูนย์กลาง คลื่นยิ่งแรงในทิศนั้น วงแหวนคือ 0, −10, −20 dB คำนวณจากสูตรบนพื้นดินเฉลี่ย เป็นค่าประมาณเพื่อการเรียนรู้</p>
+  </section>
+  <section class="card" id="s6" data-step="6">
+    <h2><span class="num">6</span>ป้อนสัญญาณและตรวจ SWR<button type="button" class="ib" data-help="swrchart" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+    <div class="feedgrid">
+      <div>
+        <h3>ต่อเข้ากับวิทยุอย่างไร</h3>
+        <dl id="meta"></dl>
+        <div class="warn" id="warn"></div>
+      </div>
+      <div>
+        <h3>สายนำสัญญาณ</h3>
+        <div class="two">
+          <div class="field" id="fldCable"><label for="cable">ชนิดสาย<button type="button" class="ib" data-help="cable" aria-label="อธิบายเพิ่มเติม">?</button></label><select id="cable"><option value="">ไม่คิดสาย</option><option value="rg58">RG-58</option><option value="rg8x">RG-8X</option><option value="rg213" selected>RG-213</option><option value="lmr400">LMR-400</option><option value="ladder">สายคู่เปิด 450 Ω</option></select></div>
+          <div class="field" id="fldLen"><label for="len">ความยาว <span class="rv" id="lv"></span></label><input id="len" type="range" min="0" max="60" step="1" value="10"></div>
+        </div>
+        <div class="stats s4" id="feedMeta"></div>
+      </div>
+    </div>
     <svg id="swrChart" viewBox="0 0 640 250" role="img" aria-label="กราฟ SWR เทียบความถี่"></svg>
-    <p class="note">แถบสีเขียวคือช่วงที่ SWR ≤ 2 ที่ปลายสายอากาศ เส้นประคือค่าที่เครื่องส่งเห็นผ่านสายนำสัญญาณ เส้นแนวตั้งตามแถบเลื่อนความถี่ใน Smith chart</p>
-  </div>
-  <div class="card" id="exCard">
-    <h2>แบบฝึกหัด</h2>
+    <p class="note">อ่านกราฟ: แถบสีเขียวคือช่วงความถี่ที่ใช้งานได้ (SWR ≤ 2) เส้นทึบคือที่ปลายสายอากาศ เส้นประคือที่เครื่องส่งเห็นผ่านสายนำสัญญาณ ค่าจริงต้องวัดด้วย SWR meter หรือ NanoVNA</p>
+  </section>
+  <section class="card adv" id="sSmith">
+    <h2><span class="num alt">+</span>Smith chart<span class="tag">ขั้นสูง</span><button type="button" class="ib" data-help="smith" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+    <div class="smithgrid">
+      <svg id="smith" viewBox="0 0 300 300" role="img" aria-label="Smith chart"></svg>
+      <div>
+        <div class="field"><label for="sw">เลื่อนดูความถี่<button type="button" class="ib" data-help="sweep" aria-label="อธิบายเพิ่มเติม">?</button> <span class="rv" id="swv"></span></label><input id="sw" type="range" min="-6" max="6" step="0.1" value="0"></div>
+        <div class="field"><label for="z0">อิมพีแดนซ์อ้างอิง Z₀<button type="button" class="ib" data-help="z0" aria-label="อธิบายเพิ่มเติม">?</button></label><select id="z0"><option value="50">50 Ω</option><option value="75">75 Ω</option><option value="450">450 Ω (สายคู่เปิด)</option></select></div>
+        <dl id="smMeta"></dl>
+        <p class="note">เส้นหนาคือที่เครื่องส่ง เส้นบางประคือที่ปลายสายอากาศ สีเขียวคือ SWR ≤ 2</p>
+      </div>
+    </div>
+  </section>
+  <section class="card" id="s7" data-step="7">
+    <h2><span class="num">7</span>ฝึกทำโจทย์<span class="tag ok" id="exProg"></span></h2>
+    <ol class="howto"><li>เลือกโจทย์ แล้วกด <b>เริ่มโจทย์</b></li><li>ปรับค่าตามที่โจทย์บอก (ช่องที่ต้องปรับจะมีกรอบกระพริบ)</li><li>กด <b>ตรวจคำตอบ</b> ถ้ายังไม่ผ่าน กด <b>คำใบ้</b></li></ol>
     <label for="exSel">เลือกโจทย์</label>
     <select id="exSel"></select>
-    <p id="exText" class="extext"></p>
-    <div class="btnrow"><button type="button" class="btn" id="exSet">ตั้งค่าโจทย์</button><button type="button" class="btn ghost" id="exCheck">ตรวจคำตอบ</button><button type="button" class="btn ghost" id="exHint">คำใบ้</button></div>
+    <div class="goal" id="exText"></div>
+    <div class="btnrow"><button type="button" class="btn" id="exSet">เริ่มโจทย์</button><button type="button" class="btn ghost" id="exCheck">ตรวจคำตอบ</button><button type="button" class="btn ghost" id="exHint">คำใบ้</button><button type="button" class="btn" id="exNext" hidden>โจทย์ถัดไป →</button></div>
     <div class="warn ok" id="exOut" hidden></div>
+  </section>
   </div>
-  </div>
-  <div class="side">
-    <div class="card">
-      <h2>ตั้งค่า</h2>
-      <label>ย่านความถี่</label>
+  <div class="side" id="side">
+    <section class="card" id="s2" data-step="2">
+      <h2><span class="num">2</span>ตั้งความถี่และความสูง</h2>
+      <label>ย่านความถี่ (กดเลือก)</label>
       <div class="chips" id="chips"></div>
       <div class="two">
-        <div class="field"><label for="f">ความถี่ (MHz)<button type="button" class="ib" data-help="freq" aria-label="อธิบายเพิ่มเติม">?</button></label><input id="f" type="number" step="0.001" min="1" max="60" value="7.1"></div>
-        <div class="field"><label for="wire">ชนิดสาย<button type="button" class="ib" data-help="wire" aria-label="อธิบายเพิ่มเติม">?</button></label><select id="wire"><option value="1">สายเปลือย</option><option value="0.97">สายหุ้มฉนวน</option></select></div>
+        <div class="field" id="fldF"><label for="f">ความถี่ (MHz)<button type="button" class="ib" data-help="freq" aria-label="อธิบายเพิ่มเติม">?</button></label><input id="f" type="number" step="0.001" min="1" max="60" value="7.1"></div>
+        <div class="field"><label for="wire">ชนิดลวด<button type="button" class="ib" data-help="wire" aria-label="อธิบายเพิ่มเติม">?</button></label><select id="wire"><option value="1">ลวดเปลือย</option><option value="0.97">ลวดหุ้มฉนวน</option></select></div>
       </div>
       <div class="field" id="fldH"><label for="h">ความสูงติดตั้ง<button type="button" class="ib" data-help="height" aria-label="อธิบายเพิ่มเติม">?</button> <span class="rv" id="hv"></span></label><input id="h" type="range" min="1.5" max="30" step="0.5" value="10"></div>
       <div class="field" id="fldW" hidden><label for="wl">ความยาวเสาแส้<button type="button" class="ib" data-help="whipeff" aria-label="อธิบายเพิ่มเติม">?</button> <span class="rv" id="wlv"></span></label><input id="wl" type="range" min="1" max="6" step="0.1" value="3"></div>
       <div class="field" id="fldN" hidden><label for="nn">จำนวนครึ่งคลื่นของลวด (n)<button type="button" class="ib" data-help="longwire" aria-label="อธิบายเพิ่มเติม">?</button> <span class="rv" id="nnv"></span></label><input id="nn" type="range" min="2" max="10" step="1" value="4"></div>
       <div class="field" id="fldD" hidden><label for="fd">ตัดลวดให้ครึ่งคลื่นที่ (MHz)<button type="button" class="ib" data-help="doublet" aria-label="อธิบายเพิ่มเติม">?</button></label><input id="fd" type="number" step="0.001" min="1" max="30" value="7.1"></div>
-    </div>
-    <div class="card">
+    </section>
+    <section class="card" id="s3" data-step="3">
+      <h2><span class="num">3</span>ความยาวที่ต้องตัด</h2>
       <div class="bigsub"><span id="mainName"></span><button type="button" class="ib" id="typeHelp" data-help="type_dipole" aria-label="ทำความรู้จักสายอากาศนี้">?</button></div>
       <div class="big" id="main"></div>
       <div class="bigsub" id="mainFt"></div>
-      <table><thead><tr><th>รายการ</th><th>เมตร</th><th>ฟุต</th></tr></thead><tbody id="rows"></tbody></table>
-      <div class="btnrow"><button class="btn" id="copy">คัดลอกผลคำนวณ</button><button class="btn ghost" id="share">คัดลอกลิงก์แชร์</button><button class="btn ghost" id="printSheet">พิมพ์ใบตัดสาย</button></div>
-    </div>
-    <div class="card">
-      <h2>Smith chart<button type="button" class="ib" data-help="smith" aria-label="อธิบายเพิ่มเติม">?</button></h2>
-      <svg id="smith" viewBox="0 0 300 300" role="img" aria-label="Smith chart"></svg>
-      <div class="field" style="margin:10px 0 8px"><label for="sw">เลื่อนดูความถี่<button type="button" class="ib" data-help="sweep" aria-label="อธิบายเพิ่มเติม">?</button> <span class="rv" id="swv"></span></label><input id="sw" type="range" min="-6" max="6" step="0.1" value="0"></div>
-      <dl id="smMeta"></dl>
-      <div class="two" style="margin-top:12px">
-        <div class="field" style="margin:0"><label for="cable">สายนำสัญญาณ<button type="button" class="ib" data-help="cable" aria-label="อธิบายเพิ่มเติม">?</button></label><select id="cable"><option value="">ไม่คิดสาย</option><option value="rg58">RG-58</option><option value="rg8x">RG-8X</option><option value="rg213" selected>RG-213</option><option value="lmr400">LMR-400</option><option value="ladder">สายคู่เปิด 450 Ω</option></select></div>
-        <div class="field" style="margin:0"><label for="len">ความยาว <span class="rv" id="lv"></span></label><input id="len" type="range" min="0" max="60" step="1" value="10"></div>
-      </div>
-      <div class="field" style="margin:12px 0 0"><label for="z0">อิมพีแดนซ์อ้างอิง Z₀<button type="button" class="ib" data-help="z0" aria-label="อธิบายเพิ่มเติม">?</button></label><select id="z0"><option value="50">50 Ω</option><option value="75">75 Ω</option><option value="450">450 Ω (สายคู่เปิด)</option></select></div>
-      <p class="note">เส้นหนาคือที่เครื่องส่ง (หมุนตามความยาวสายและยุบเข้าหาศูนย์กลางตามค่าสูญเสีย) เส้นบางประคือที่ปลายสายอากาศ สีเขียวคือ SWR ≤ 2 สมมติว่าตัดสายให้เรโซแนนซ์ที่ความถี่ใช้งานพอดี ค่าจริงต้องวัดด้วย NanoVNA</p>
-    </div>
-    <div class="card">
-      <h2>การป้อนสัญญาณ</h2>
-      <dl id="meta"></dl>
-      <div class="warn" id="warn"></div>
-      <p class="note">ค่าเป็นจุดเริ่มต้น ให้ตัดยาวกว่า 5% แล้วค่อยๆ ตัดปลายจนค่า SWR ต่ำสุดที่ความถี่ใช้งาน ด้วย SWR meter หรือ NanoVNA</p>
-    </div>
+      <table><thead><tr><th>ส่วนประกอบ</th><th>เมตร</th><th>ฟุต</th></tr></thead><tbody id="rows"></tbody></table>
+      <div class="btnrow"><button type="button" class="btn" id="printSheet">พิมพ์ใบตัดสาย</button><button type="button" class="btn ghost" id="copy">คัดลอกผล</button><button type="button" class="btn ghost" id="share">แชร์ลิงก์</button></div>
+    </section>
   </div>
 </div>
 <footer>ค่าแม่นแค่ไหน <button type="button" class="ib" data-help="accuracy" aria-label="อธิบายเพิ่มเติม">?</button> · ความปลอดภัย <button type="button" class="ib" data-help="safety" aria-label="อธิบายเพิ่มเติม">?</button> · การส่งวิทยุต้องมีใบอนุญาตและใช้ความถี่ตามที่ กสทช. กำหนด ติดตั้งให้ห่างสายไฟฟ้าแรงสูงเสมอ และต่อกราวด์/สายล่อฟ้าที่จุดเข้าอาคาร</footer>
+</div>
+<div class="tour" id="tour" role="dialog" aria-live="polite" aria-labelledby="tourTitle" hidden>
+  <div class="tstep" id="tourStep"></div>
+  <h3 id="tourTitle"></h3>
+  <p id="tourText"></p>
+  <div class="btnrow"><button type="button" class="btn ghost" id="tourPrev">← ย้อนกลับ</button><button type="button" class="btn" id="tourNext">ถัดไป →</button><button type="button" class="btn ghost" id="tourEnd">ปิด</button></div>
 </div>
 <section id="cutsheet" aria-hidden="true"></section>
 <dialog id="help" aria-labelledby="helpTitle">

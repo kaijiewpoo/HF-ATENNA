@@ -59,12 +59,30 @@ const srv = http.createServer((q, r) => {
   await p.selectOption("#exSel", "0");
   await p.click("#exSet");
   await p.click("#exCheck");
-  assert.ok(!/✓/.test(await p.textContent("#exOut")), "exercise 1 should not pass at the start");
+  assert.ok(!(await p.getAttribute("#exOut", "class")).includes("ok"), "exercise 1 should not pass at the start");
   await p.fill("#h", "15");
   await p.dispatchEvent("#h", "input");
   await p.waitForTimeout(250);
   await p.click("#exCheck");
-  assert.ok(/✓/.test(await p.textContent("#exOut")), "exercise 1 should pass after raising the antenna");
+  assert.ok((await p.getAttribute("#exOut", "class")).includes("ok"), "exercise 1 should pass after raising the antenna");
+  assert.ok(await p.isVisible("#exNext"), "next-exercise button after a pass");
+  assert.ok(/1 \/ 7/.test(await p.textContent("#exProg")), "progress counter");
+
+  /* guided lesson walks all seven steps */
+  await p.click("#tourBtn");
+  for (let i = 1; i <= 7; i++) {
+    assert.ok(new RegExp(`ขั้นที่ ${i} จาก 7`).test(await p.textContent("#tourStep")), `tour step ${i}`);
+    await p.click("#tourNext");
+  }
+  assert.ok(await p.isHidden("#tour"), "tour closes after the last step");
+
+  /* level + font size switches */
+  assert.ok(await p.isHidden("#sSmith"), "Smith chart hidden at basic level");
+  await p.click('[data-level="adv"]');
+  assert.ok(await p.isVisible("#sSmith"), "Smith chart shown at advanced level");
+  await p.click('[data-scale="1.3"]');
+  const fsz = await p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  assert.ok(Math.abs(fsz - 20.8) < 0.2, "font scale 1.3 -> 20.8px, got " + fsz);
 
   /* phone width: no horizontal scroll */
   await p.setViewportSize({ width: 400, height: 900 });
