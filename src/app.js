@@ -368,7 +368,7 @@ function syncControls(){
 }
 let pend=false;function updateSoon(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;update();});}
 /* share link: state lives in the URL hash */
-const HK={t:"type",f:"f",k:"k",h:"H",g:"ground",z:"z0",c:"cable",l:"len",w:"whipL",rg:"whipRg",qc:"whipQc",n:"n",d:"fd",rw:"rwL",hv:"hVert",im:"invLMode",f2:"f2",sb:"spiderBand",nr:"nvisRef",ec:"efhwChoke",ld:"loopD",lt:"loopTube"};
+const HK={t:"type",f:"f",k:"k",h:"H",g:"ground",z:"z0",c:"cable",l:"len",w:"whipL",rg:"whipRg",qc:"whipQc",n:"n",d:"fd",rw:"rwL",hv:"hVert",im:"invLMode",f2:"f2",sb:"spiderBand",nr:"nvisRef",ec:"efhwChoke",ld:"loopD",lt:"loopTube",io:"ionoH",mt:"mufTime",ms:"mufSolar"};
 function writeHash(){try{const p=new URLSearchParams();for(const [k,v] of Object.entries(HK))p.set(k,typeof S[v]==="boolean"?(S[v]?"1":"0"):S[v]);history.replaceState(null,"","#"+p.toString());}catch(_){}}
 function readHash(){
   try{const p=new URLSearchParams(location.hash.slice(1));if(!p.has("t"))return;
@@ -387,6 +387,9 @@ function readHash(){
     if(p.has("ec"))S.efhwChoke=p.get("ec")!=="0";
     set("loopD",num("ld",0.6,3.0));
     if([12,22,28].includes(parseInt(p.get("lt"),10)))S.loopTube=parseInt(p.get("lt"),10);
+    if([110,250,280].includes(parseInt(p.get("io"),10)))S.ionoH=parseInt(p.get("io"),10);
+    if(["day","night"].includes(p.get("mt")))S.mufTime=p.get("mt");
+    if(["low","med","high"].includes(p.get("ms")))S.mufSolar=p.get("ms");
   }catch(_){}
 }
 $("chips").innerHTML=BANDS.map(b=>`<button class="chip" data-f="${b[1]}">${b[0]}</button>`).join("");
@@ -399,15 +402,15 @@ $("hvSl").addEventListener("input",e=>{S.hVert=parseFloat(e.target.value);$("hvv
 $("f2").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=30){S.f2=v;updateSoon();}});
 $("spiderBand").addEventListener("change",e=>{S.spiderBand=e.target.value;update();});
 $("ground").addEventListener("change",e=>{S.ground=e.target.value;update();});
-$("ionoLayer").addEventListener("change",e=>{S.ionoH=parseInt(e.target.value,10)||280;renderSkywave();});
+$("ionoLayer").addEventListener("change",e=>{S.ionoH=parseInt(e.target.value,10)||280;renderSkywave();writeHash();});
 $("wrg").addEventListener("input",e=>{S.whipRg=parseFloat(e.target.value);$("wrgv").textContent=S.whipRg+" Ω";updateSoon();});
 $("wqc").addEventListener("input",e=>{S.whipQc=parseFloat(e.target.value);$("wqcv").textContent="Q = "+S.whipQc;updateSoon();});
 $("nvisRef").addEventListener("change",e=>{S.nvisRef=e.target.checked;update();});
 $("efhwChoke").addEventListener("change",e=>{S.efhwChoke=e.target.checked;update();});
 $("loopD").addEventListener("input",e=>{S.loopD=parseFloat(e.target.value);$("loopDv").textContent=S.loopD.toFixed(1)+" ม.";updateSoon();});
 $("loopTube").addEventListener("change",e=>{S.loopTube=parseInt(e.target.value,10)||22;update();});
-$("mufTime").addEventListener("change",e=>{S.mufTime=e.target.value;renderSkywave();});
-$("mufSolar").addEventListener("change",e=>{S.mufSolar=e.target.value;renderSkywave();});
+$("mufTime").addEventListener("change",e=>{S.mufTime=e.target.value;renderSkywave();writeHash();});
+$("mufSolar").addEventListener("change",e=>{S.mufSolar=e.target.value;renderSkywave();writeHash();});
 $("cmpSnap").addEventListener("click",()=>{
   const gInfo=AntennaRF.groundOf(S.ground);
   CMP={label:`${TYPES[S.type]} @ ${S.f} MHz (H=${S.type==="invertedl"?S.hVert:S.H}ม., ${gInfo.name.split(" ")[0]})`,elev:[...A.elev],azim:[...A.azim],takeoff:A.takeoff,gain:A.gain,bw:A.bw};
@@ -420,7 +423,7 @@ $("wl").addEventListener("input",e=>{S.whipL=parseFloat(e.target.value);$("wlv")
 $("nn").addEventListener("input",e=>{S.n=parseInt(e.target.value,10);$("nnv").textContent=S.n+" ครึ่งคลื่น";updateSoon();});
 $("fd").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=30){S.fd=v;updateSoon();}});
 $("wire").addEventListener("change",e=>{S.k=parseFloat(e.target.value);update();});
-$("tabs").insertAdjacentHTML("beforeend",'<button type="button" class="tab" id="spinBtn" aria-pressed="false">⏸ หยุดหมุน</button><button type="button" class="tab" id="viewBtn">⟲ มุมมองเดิม</button><button type="button" class="tab tog" id="lobeBtn" aria-pressed="true">ลำคลื่น 3D</button>');
+$("tabs").insertAdjacentHTML("beforeend",'<button type="button" class="tab" id="spinBtn" aria-pressed="false">⏸ หยุดหมุน</button><button type="button" class="tab" id="viewBtn">⟲ มุมมองเดิม</button><button type="button" class="tab" id="shotBtn">📷 บันทึกภาพ</button><button type="button" class="tab tog" id="lobeBtn" aria-pressed="true">ลำคลื่น 3D</button>');
 $("tabs").insertAdjacentHTML("beforeend",ib("lobe3d"));
 /* auto-rotation distracts while explaining: it stops when the user grabs the model, and the button toggles it */
 function setSpin(on){controls.autoRotate=on;const b=$("spinBtn");b.textContent=on?"⏸ หยุดหมุน":"▶ หมุนอัตโนมัติ";b.setAttribute("aria-pressed",String(!on));}
@@ -428,6 +431,21 @@ setSpin(!reduce);
 $("spinBtn").addEventListener("click",()=>setSpin(!controls.autoRotate));
 controls.addEventListener("start",()=>{if(controls.autoRotate)setSpin(false);});
 $("viewBtn").addEventListener("click",()=>{camera.position.copy(controls.target).addScaledVector(V(1,.55,1.35).normalize(),E*2.2);controls.update();});
+$("shotBtn").addEventListener("click",()=>{
+  renderer.render(scene,camera);
+  const out=document.createElement("canvas");out.width=cv.width;out.height=cv.height;
+  const ctx=out.getContext("2d"),dark=PREF.theme==="dark";
+  const gr=ctx.createRadialGradient(out.width*.5,out.height*.25,10,out.width*.5,out.height*.5,out.width*.8);
+  if(dark){gr.addColorStop(0,"#1E2D42");gr.addColorStop(.55,"#142031");gr.addColorStop(1,"#0C1420");}
+  else{gr.addColorStop(0,"#FFFFFF");gr.addColorStop(.55,"#EAF1F8");gr.addColorStop(1,"#D9E5F0");}
+  ctx.fillStyle=gr;ctx.fillRect(0,0,out.width,out.height);
+  ctx.drawImage(cv,0,0);
+  const pad=Math.round(out.width*0.02),fs=Math.max(18,Math.round(out.width*0.022));
+  ctx.font=`600 ${fs}px sans-serif`;ctx.fillStyle=dark?"#E6EEF7":"#172230";
+  ctx.fillText(`HF Antenna Atelier · ${TYPES[S.type]} @ ${S.f} MHz`,pad,out.height-pad);
+  const a=document.createElement("a");a.download=`hf-antenna-3d-${S.type}-${S.f}MHz.png`;a.href=out.toDataURL("image/png");
+  document.body.appendChild(a);a.click();a.remove();
+});
 $("lobeBtn").addEventListener("click",e=>{showLobe=!showLobe;e.currentTarget.setAttribute("aria-pressed",String(showLobe));if(lobe)lobe.visible=showLobe;pulses.forEach(p=>p.visible=!showLobe);});
 $("sw").addEventListener("input",e=>{sweepPct=parseFloat(e.target.value);renderSmith();renderSwr();});
 $("cable").addEventListener("change",e=>{S.cable=e.target.value;renderSmith();renderSwr();});
@@ -674,13 +692,13 @@ $("printSheet").addEventListener("click",()=>{
 
 /* ---------- steps rail + guided lesson ---------- */
 const STEPS=[
-  {id:"s1",s:"เลือกชนิด",t:"เลือกชนิดสายอากาศ",d:"กลุ่ม <b>พื้นฐาน</b> ใช้สอนหลักการ กลุ่ม <b>สายอากาศสนาม</b> คือแบบที่ใช้ในภารกิจจริง กล่องใต้ปุ่มบอกว่าแต่ละแบบคืออะไรและเหมาะกับงานแบบไหน",try:"ลองกด NVIS Dipole แล้วอ่านกล่องคำอธิบาย"},
-  {id:"s2",s:"ตั้งค่า",t:"ตั้งความถี่และความสูง",d:"กดปุ่มย่านความถี่ (เช่น 40 ม.) หรือพิมพ์ความถี่เป็น MHz แล้วเลื่อนแถบความสูงติดตั้ง ทุกส่วนของหน้าจะคำนวณใหม่ทันที",try:"เลื่อนความสูงขึ้นลง แล้วสังเกตภาพ 3 มิติ"},
-  {id:"s3",s:"ความยาว",t:"อ่านความยาวที่ต้องตัด",d:"ตัวเลขใหญ่คือความยาวรวม ตารางแยกความยาวแต่ละส่วนเป็นเมตรและฟุต แถวที่ไฮไลต์ <b>(+5%)</b> คือความยาวที่ควรตัดจริงก่อนปรับแต่งด้วย SWR meter",try:"กด \"พิมพ์ใบตัดสาย\" เพื่อได้ใบงานไปใช้ภาคสนาม"},
-  {id:"s4",s:"ภาพ 3 มิติ",t:"ดูรูปร่างจริงแบบ 3 มิติ",d:"ลากเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม ป้ายบอกความยาวแต่ละส่วนและจุดป้อน กลีบสีฟ้าคือรูปทรงลำคลื่น กด <b>หยุดหมุน</b> ระหว่างอธิบาย",try:"ปิด/เปิดปุ่ม \"ลำคลื่น 3D\" เพื่อเทียบตัวสายกับลำคลื่น"},
-  {id:"s5",s:"การแผ่คลื่น",t:"ดูทิศทางการแผ่คลื่น",d:"ภาพซ้ายมองจากด้านข้าง บอก <b>มุมยก</b> (มุมต่ำไปไกล มุมสูงตกใกล้) ภาพขวามองจากด้านบน บอกว่าคลื่นไปทิศไหน",try:"ย้อนไปขั้นที่ 2 เพิ่มความสูง แล้วดูมุมยกลดลง"},
-  {id:"s6",s:"SWR",t:"ป้อนสัญญาณและตรวจ SWR",d:"บอกอุปกรณ์แมตช์และสายนำสัญญาณที่ต้องใช้ ช่อง SWR สีเขียวคือใช้ได้ (≤ 2) ในกราฟ แถบเขียวคือช่วงความถี่ที่ใช้งานได้",try:"เปลี่ยนสายเป็น RG-58 ยาว 50 ม. แล้วดูค่าสูญเสียในสาย"},
-  {id:"s7",s:"แบบฝึกหัด",t:"ฝึกทำโจทย์",d:"เลือกโจทย์ กด <b>เริ่มโจทย์</b> ช่องที่ต้องปรับจะกระพริบ ปรับค่าแล้วกด <b>ตรวจคำตอบ</b> ทำผ่านแล้วจะมีเครื่องหมาย ✓",try:"เริ่มจากโจทย์ที่ 1 แล้วกดโจทย์ถัดไป"}
+  {id:"s1",s:"เลือกชนิด",t:"เลือกชนิดสายอากาศ (16 แบบ)",d:"กลุ่ม <b>พื้นฐาน</b> ใช้สอนหลักการ (รวม Moxon 2-El) กลุ่ม <b>สายอากาศสนาม</b> คือแบบที่ใช้ในภารกิจจริง (Whip, NVIS, Spider 2 ย่าน, Inverted-L, Random Wire, OCF, MagLoop) กล่องใต้ปุ่มบอกจุดเด่นและงานที่เหมาะ",try:"ลองกด Inverted-L หรือ Spider NVIS แล้วอ่านกล่องคำอธิบาย"},
+  {id:"s2",s:"ตั้งค่า",t:"ตั้งความถี่ ความสูง และสภาพพื้นดิน",d:"กดปุ่มย่านความถี่ หรือพิมพ์ความถี่เป็น MHz เลือก <b>สภาพพื้นดิน 4 แบบ</b> (Poor/Average/Good/Salt Water) และเลื่อนความสูงติดตั้ง ทุกส่วนของหน้าจะคำนวณใหม่ทันที",try:"เปลี่ยนสภาพพื้นดินเป็น น้ำทะเล แล้วสังเกตมุมยกและเกนที่เปลี่ยนไป"},
+  {id:"s3",s:"ความยาว",t:"อ่านความยาวที่ต้องตัดและส่งออกข้อมูล",d:"ตัวเลขใหญ่คือความยาวรวม ตารางแยกแต่ละส่วนเป็นเมตรและฟุต แถวไฮไลต์ <b>(+5%)</b> คือความยาวที่ควรตัดจริง สามารถพิมพ์ใบตัดสาย แชร์ลิงก์ หรือกด <b>Export JSON / .nec</b> เพื่อนำไปจำลองต่อใน 4nec2",try:"กด \"Export .nec\" หรือ \"พิมพ์ใบตัดสาย\" เพื่อนำไปใช้ภาคสนาม"},
+  {id:"s4",s:"ภาพ 3 มิติ",t:"ดูรูปร่างจริงแบบ 3 มิติ",d:"ลากเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม ป้ายบอกความยาวแต่ละส่วนและจุดป้อน กลีบสีฟ้าคือรูปทรงลำคลื่น กด <b>หยุดหมุน</b> ระหว่างอธิบาย หรือกด <b>📷 บันทึกภาพ</b> เพื่อเซฟรูปใส่สไลด์",try:"ปิด/เปิดปุ่ม \"ลำคลื่น 3D\" เพื่อเทียบตัวสายกับลำคลื่น"},
+  {id:"s5",s:"การแผ่คลื่น",t:"ดูทิศทางการแผ่คลื่น Skywave และเปรียบเทียบ",d:"ภาพบนแสดง <b>มุมยก</b> และทิศทาง สามารถกด <b>📌 ล็อกเทียบ</b> เพื่อซ้อนเส้นเปรียบเทียบ 2 การตั้งค่า ด้านล่างเป็นแผนภาพ <b>2D Skywave & Skip Zone</b> พร้อมตัวประเมิน <b>MUF</b> กลางวัน/กลางคืน",try:"กด \"📌 ล็อกเทียบ\" แล้วลองเปลี่ยนความสูงเพื่อเทียบเส้นประสีทองกับเส้นใหม่"},
+  {id:"s6",s:"SWR",t:"ป้อนสัญญาณ พิกัด Balun และตรวจ SWR",d:"บอกอิมพีแดนซ์ อุปกรณ์แมตช์ และคำแนะนำ <b>แกนเฟอร์ไรต์ Mix 43 / กำลังส่ง SSB vs FT8</b> ช่อง SWR สีเขียวคือใช้ได้ (≤ 2) และดูผลสูญเสียในสายนำสัญญาณได้ทันที",try:"เปลี่ยนสายเป็น RG-58 ยาว 50 ม. แล้วดูค่าสูญเสียในสาย"},
+  {id:"s7",s:"แบบฝึกหัด",t:"ฝึกทำโจทย์ (11 ข้อ)",d:"เลือกโจทย์ กด <b>เริ่มโจทย์</b> ช่องที่ต้องปรับจะกระพริบ ปรับค่าแล้วกด <b>ตรวจคำตอบ</b> ทำผ่านแล้วจะมีเครื่องหมาย ✓ ครอบคลุมตั้งแต่ Dipole, NVIS, Inverted-L, Whip จนถึง MagLoop และ Moxon",try:"เริ่มจากโจทย์ที่ 1 แล้วกดโจทย์ถัดไป"}
 ];
 $("steps").innerHTML=STEPS.map((x,i)=>`${i?'<span class="arrow" aria-hidden="true">›</span>':""}<button type="button" data-go="${x.id}"><span class="num">${i+1}</span>${x.s}</button>`).join("");
 function goStep(id,flash){const el=$(id);if(!el)return;el.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});

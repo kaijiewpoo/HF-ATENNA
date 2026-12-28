@@ -35,19 +35,40 @@ const srv = http.createServer((q, r) => {
     const body = await p.textContent("body");
     assert.ok(!/NaN|undefined/.test(body), `${t}: NaN/undefined in page text`);
     assert.ok((await p.$$("#polEl path")).length > 2, `${t}: elevation plot`);
+    assert.ok((await p.$$("#skyChart polyline")).length >= 1, `${t}: 2D skywave plot`);
+    assert.ok((await p.textContent("#mufOut")).length > 10, `${t}: MUF readout`);
     assert.ok((await p.$$("#smDyn line")).length > 20, `${t}: smith curve`);
   }
 
-  /* share link round trip */
+  /* compare overlay snapshot */
+  await p.click("#cmpSnap");
+  assert.ok(await p.isVisible("#cmpBar"), "compare bar visible after snapshot");
+  await p.click("#cmpClear");
+  assert.ok(await p.isHidden("#cmpBar"), "compare bar hidden after clear");
+
+  /* dark mode toggle */
+  await p.click("#themeBtn");
+  assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.theme), "dark");
+  await p.click("#themeBtn");
+  assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.theme), "light");
+
+  /* share link round trip (including ground & ionosphere settings) */
   await p.click('.typebar [data-t="doublet"]');
   await p.fill("#f", "14.2");
+  await p.selectOption("#ground", "salt");
+  await p.selectOption("#ionoLayer", "110");
+  await p.selectOption("#mufTime", "night");
   await p.waitForTimeout(250);
   const href = await p.evaluate(() => location.href);
   const p2 = await b.newPage();
   await p2.goto(href);
   await p2.waitForTimeout(800);
   assert.strictEqual(await p2.inputValue("#f"), "14.2");
+  assert.strictEqual(await p2.inputValue("#ground"), "salt");
+  assert.strictEqual(await p2.inputValue("#ionoLayer"), "110");
+  assert.strictEqual(await p2.inputValue("#mufTime"), "night");
   assert.strictEqual(await p2.$eval(".typebar [aria-pressed=true]", e => e.dataset.t), "doublet");
+  await p2.close();
 
   /* popups */
   await p.click("button.ib[data-help=swr]");
