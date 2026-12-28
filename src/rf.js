@@ -4,18 +4,28 @@
 const TAU=2*Math.PI, DEG=Math.PI/180;
 
 /* ---- complex helpers: [re, im] ---- */
+const cadd=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+const cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
 const cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];};
+const cpar=(a,b)=>cdiv(cmul(a,b),cadd(a,b));
 function csqrt(a){const m=Math.hypot(a[0],a[1]);const re=Math.sqrt((m+a[0])/2);let im=Math.sqrt(Math.max((m-a[0])/2,0));if(a[1]<0)im=-im;return [re,im];}
 
-/* ---- ground: Fresnel reflection, average ground (er=13, sigma=5 mS/m) ---- */
-function fresnel(phi,fMHz,pol){
-  const s=Math.sin(phi),c2=Math.cos(phi)**2,ec=[13,-90/fMHz],r=csqrt([ec[0]-c2,ec[1]]);
+/* ---- ground: Fresnel reflection for 4 ground types ---- */
+const GROUNDS={
+  poor:{name:"พื้นดินแห้ง/ภูเขาหิน (Poor)",er:4,sigma:0.001},
+  avg:{name:"พื้นดินเฉลี่ย (Average)",er:13,sigma:0.005},
+  good:{name:"พื้นชื้น/ทุ่งหญ้า (Good)",er:20,sigma:0.03},
+  salt:{name:"น้ำทะเล (Salt Water)",er:80,sigma:5.0}
+};
+function groundOf(g){return typeof g==="string"?(GROUNDS[g]||GROUNDS.avg):(g&&g.er?g:GROUNDS.avg);}
+function fresnel(phi,fMHz,pol,ground){
+  const g=groundOf(ground),s=Math.sin(phi),c2=Math.cos(phi)**2,ec=[g.er,-18000*g.sigma/fMHz],r=csqrt([ec[0]-c2,ec[1]]);
   if(pol==="h")return cdiv([s-r[0],-r[1]],[s+r[0],r[1]]);
   const es=[ec[0]*s,ec[1]*s];return cdiv([es[0]-r[0],es[1]-r[1]],[es[0]+r[0],es[1]+r[1]]);
 }
-function gfV(phi,ctx){const G=fresnel(phi,ctx.f,"v");return Math.hypot(1+G[0],G[1])/2;}
+function gfV(phi,ctx){const G=fresnel(phi,ctx.f,"v",ctx.ground);return Math.hypot(1+G[0],G[1])/2;}
 function gfH(phi,ctx){
-  const G=fresnel(phi,ctx.f,"h"),p=-2*ctx.k*ctx.h*Math.sin(phi);
+  const G=fresnel(phi,ctx.f,"h",ctx.ground),p=-2*ctx.k*ctx.h*Math.sin(phi);
   return Math.hypot(1+G[0]*Math.cos(p)-G[1]*Math.sin(p),G[1]*Math.cos(p)+G[0]*Math.sin(p));
 }
 
@@ -26,11 +36,12 @@ function sloperGeom(H,L){
   const dv=Math.max(Math.min(L*Math.SQRT1_2,H-1),0.3),dx=Math.sqrt(Math.max(L*L-dv*dv,0));
   return {dv,dx,he:H-dv,ang:Math.atan2(dx,dv)/DEG};
 }
-function whipElec(f,Lw){
+function whipElec(f,Lw,rg,qc){
+  const RG=rg!==undefined?rg:WHIP.RG,QC=qc!==undefined?qc:WHIP.QC;
   const lam=300/f,k=TAU/lam,x=Lw/lam,Zc=60*(Math.log(Lw/WHIP.a)-1);
   const Rr=Math.min(40*Math.PI**2*x*x,36.5),X0=-Zc/Math.tan(k*Lw);
-  const Lcoil=X0<0?-X0/(TAU*f):0,Rcoil=X0<0?-X0/WHIP.QC:0,eta=Rr/(Rr+WHIP.RG+Rcoil);
-  return {Rr,X0,Zc,Lcoil,Rcoil,eta,effDb:10*Math.log10(eta),Rtot:Rr+WHIP.RG+Rcoil};
+  const Lcoil=X0<0?-X0/(TAU*f):0,Rcoil=X0<0?-X0/QC:0,eta=Rr/(Rr+RG+Rcoil);
+  return {Rr,X0,Zc,Lcoil,Rcoil,RG,QC,eta,effDb:10*Math.log10(eta),Rtot:Rr+RG+Rcoil};
 }
 /* open standing-wave wire of length L (current sin(kx) from the open end): F = (k/2)*sin(psi)*|J| */
 function lwF(c,k,L){
@@ -47,19 +58,28 @@ function freeInfo(F){
   return {D:2*mx*mx/P,Rrad:60*P,Fmax:mx,psiMax:mp/DEG};
 }
 /* electrical length: the practical cutting formulas include end-effect shortening (x0.95 for a doublet, -0.05 half-wave for a long wire) */
-const leOf=(type,L,n)=>type==="doublet"?L/0.95:L*(n||4)/((n||4)-0.05);
-const wireF=(type,f,Le)=>{const k=TAU*f/300;return type==="longwire"?c=>lwF(c,k,Le):c=>dbF(c,k,Le);};
+const leOf=(type,L,n)=>type==="doublet"?L/0.95:type==="randomwire"?L:L*(n||4)/((n||4)-0.05);
+const wireF=(type,f,Le)=>{const k=TAU*f/300;return type==="longwire"||type==="randomwire"?c=>lwF(c,k,Le):c=>dbF(c,k,Le);};
 
 /* effective radiating height above ground (m) and per-type constants */
 function context(S,L){
-  const lam=300/S.f,k=TAU/lam,t=S.type;let h=S.H;const ctx={f:S.f,lam,k,L,type:t};
+  const t=S.type,fa=t==="spidernvis"&&S.spiderBand==="2"?(S.f2||7.5):S.f;
+  const lam=300/fa,k=TAU/lam,gKey=typeof S.ground==="string"&&GROUNDS[S.ground]?S.ground:"avg";
+  let h=S.H;const ctx={f:fa,lam,k,L,type:t,ground:gKey};
   if(t==="invv")h=S.H-L/2*0.2;
-  if(t==="efhw"||t==="longwire"){const hf=2.2,dh=S.H-hf,yb=L>dh?S.H:hf+L;h=(hf+yb)/2;}
+  if(t==="nvis"&&S.nvisRef){ctx.refDb=gKey==="poor"?2.0:gKey==="avg"?1.8:1.5;}
+  if(t==="spidernvis"){h=Math.max(S.H*0.72,0.8);ctx.f1=S.f;ctx.f2=S.f2||7.5;ctx.spiderBand=S.spiderBand||"both";}
+  if(t==="efhw"||t==="longwire"||t==="randomwire"){const hf=2.2,dh=S.H-hf,yb=L>dh?S.H:hf+L;h=(hf+yb)/2;}
   if(t==="vert")h=1.5;
-  if(t==="whip"){h=2;const w=whipElec(S.f,L);ctx.effDb=w.effDb;}
+  if(t==="whip"){h=2;const w=whipElec(S.f,L,S.whipRg,S.whipQc);ctx.effDb=w.effDb;}
   if(t==="loop"){const s=L/4;h=Math.max(2,S.H-s)+s/2;}
   if(t==="sloper"){const g=sloperGeom(S.H,L);h=(S.H+g.he)/2;ctx.axis=[-g.dx/L,g.dv/L,0];}
-  if(t==="longwire"||t==="doublet"){ctx.Le=leOf(t,L,S.n);const fi=freeInfo(wireF(t,S.f,ctx.Le));ctx.Fmax=fi.Fmax;ctx.dfree=10*Math.log10(fi.D);ctx.psiMax=fi.psiMax;ctx.Rrad=fi.Rrad;}
+  if(t==="invertedl"){
+    const hvRaw=S.hVert!==undefined?S.hVert:S.H,hv=Math.max(0.5,Math.min(hvRaw||5,L*0.95)),lh=Math.max(0,L-hv);
+    h=hv;ctx.hv=hv;ctx.lh=lh;ctx.fv=hv/L;ctx.fh=lh/L;ctx.invLMode=S.invLMode==="3/4"?"3/4":"1/4";
+    ctx.dfree=2.15+3.0*ctx.fv;
+  }
+  if(t==="longwire"||t==="doublet"||t==="randomwire"){ctx.Le=leOf(t,L,S.n);const fi=freeInfo(wireF(t,S.f,ctx.Le));ctx.Fmax=fi.Fmax;ctx.dfree=10*Math.log10(fi.D);ctx.psiMax=fi.psiMax;ctx.Rrad=fi.Rrad;}
   ctx.h=h;return ctx;
 }
 
@@ -72,14 +92,20 @@ function field(type,d,ctx){
   if(t==="whip")return Math.sqrt(Math.max(0,1-d[1]*d[1]))*gfV(phi,ctx);
   if(t==="sloper"){
     const a=ctx.axis,c=d[0]*a[0]+d[1]*a[1]+d[2]*a[2],wv=a[1]*a[1],gv=gfV(phi,ctx),gh=gfH(phi,ctx);
-    return hw(c)*Math.sqrt(wv*gv*gv+(1-wv)*gh*gh);
+    const bias=1+0.16*d[0]; /* ~2.5 dB forward bias toward the downward-sloping wire (+x) */
+    return hw(c)*Math.sqrt(wv*gv*gv+(1-wv)*gh*gh)*bias;
   }
-  if(t==="longwire")return lwF(d[0],ctx.k,ctx.Le)/ctx.Fmax*gfH(phi,ctx);
+  if(t==="invertedl"){
+    const ev=Math.SQRT2*hw(d[1])*gfV(phi,ctx),eh=hw(d[0])*gfH(phi,ctx);
+    return Math.hypot(ctx.fv*ev,ctx.fh*eh);
+  }
+  if(t==="spidernvis")return Math.hypot(hw(d[0]),hw(d[2]))/Math.SQRT2*gfH(phi,ctx);
+  if(t==="longwire"||t==="randomwire")return lwF(d[0],ctx.k,ctx.Le)/ctx.Fmax*gfH(phi,ctx);
   if(t==="doublet")return dbF(d[0],ctx.k,ctx.Le)/ctx.Fmax*gfH(phi,ctx);
   return hw(d[0])*gfH(phi,ctx); /* dipole, invv, efhw, nvis */
 }
 const dirOf=(a,e)=>[Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a)];
-const DFREE={dipole:2.15,nvis:2.15,invv:1.8,efhw:2.0,vert:5.15,whip:4.77,sloper:2.15,loop:3.3};
+const DFREE={dipole:2.15,nvis:2.15,invv:1.8,efhw:2.0,vert:5.15,whip:4.77,sloper:2.15,loop:3.3,randomwire:2.15,invertedl:2.15,spidernvis:1.8};
 
 function analyze(S,L){
   const ctx=context(S,L),fn=(a,e)=>field(S.type,dirOf(a,e),ctx);
@@ -95,7 +121,7 @@ function analyze(S,L){
   const i=Math.round(be/2);let lo=i,hi=i;
   while(lo>0&&elev[lo-1]>=Math.SQRT1_2)lo--;while(hi<elev.length-1&&elev[hi+1]>=Math.SQRT1_2)hi++;
   const d0=dirOf(ba*DEG,be*DEG),dfree=ctx.dfree!==undefined?ctx.dfree:DFREE[S.type];
-  return {ctx,fn,best,az:ba,takeoff:be,elev,azim,gain:dfree+20*Math.log10(best)+(ctx.effDb||0),bw:(hi-lo+1)*2,psi:Math.acos(Math.min(1,Math.abs(d0[0])))/DEG};
+  return {ctx,fn,best,az:ba,takeoff:be,elev,azim,gain:dfree+20*Math.log10(best)+(ctx.effDb||0)+(ctx.refDb||0),bw:(hi-lo+1)*2,loElev:lo*2,hiElev:Math.min(90,hi*2),psi:Math.acos(Math.min(1,Math.abs(d0[0])))/DEG};
 }
 
 /* ---- impedance model ---- */
@@ -108,13 +134,29 @@ function R12(d,lam){ // mutual resistance, two parallel half-wave dipoles, spaci
   const k=TAU/lam,l=lam/2,q=Math.sqrt(d*d+l*l);
   return 30*(2*Ci(k*d)-Ci(k*(q+l))-Ci(k*(q-l)));
 }
-const QF={dipole:14,nvis:10,invv:12,efhw:20,vert:10,loop:9,sloper:12};
+const QF={dipole:14,nvis:10,invv:12,efhw:20,vert:10,loop:9,sloper:12,invertedl:11,spidernvis:11};
 function model(S,L){
   const ctx=context(S,L),t=S.type;let R0;
   if(t==="whip"){
-    const w=whipElec(S.f,L),f0=S.f;
+    const w=whipElec(S.f,L,S.whipRg,S.whipQc),f0=S.f;
     return {f0,zf:f=>{const lam=300/f,k=TAU/lam,x=L/lam,Rr=Math.min(40*Math.PI**2*x*x,36.5),w2=TAU*f*w.Lcoil;
-      return [Rr+WHIP.RG+w2/WHIP.QC,-w.Zc/Math.tan(k*L)+w2];}};
+      return [Rr+w.RG+w2/w.QC,-w.Zc/Math.tan(k*L)+w2];}};
+  }
+  if(t==="randomwire"){
+    const a=0.8e-3,Zc=60*(Math.log(Math.max(L,1)/a)-1),f0=S.f;
+    return {f0,zf:f=>{const k=TAU*f/300,th=k*L,sn=Math.sin(th);
+      const Rraw=Math.min(225/Math.max(sn*sn,0.05)+40,4500);
+      const Xraw=Math.max(-4500,Math.min(4500,-Zc*Math.cos(th)/(Math.abs(sn)<1e-3?1e-3*Math.sign(sn||1):sn)));
+      return [Rraw/9,Xraw/9];}};
+  }
+  if(t==="spidernvis"){
+    const f1=S.f,f2=S.f2||7.5,Q=14;
+    const rAt=ff=>{const G=fresnel(Math.PI/2,ff,"h",ctx.ground)[0];return Math.max((73.1+G*R12(2*ctx.h,300/ff))*0.8+14,32);};
+    const R1=rAt(f1),R2=rAt(f2);
+    if(S.spiderBand==="1")return {R0:R1,Q,f0:f1};
+    if(S.spiderBand==="2")return {R0:R2,Q,f0:f2};
+    const z1=f=>[R1,R1*Q*(f/f1-f1/f)],z2=f=>[R2,R2*Q*(f/f2-f2/f)];
+    return {f0:f1,f1,f2,zf:f=>cpar(z1(f),z2(f))};
   }
   if(t==="longwire"||t==="doublet"){
     const a=0.8e-3,Zc=120*(Math.log(L/a)-1),f0=S.f,Le=ctx.Le;
@@ -122,11 +164,12 @@ function model(S,L){
       const R=Math.min(Rr/Math.max(sn*sn,2e-3)+2,5000),X=Math.max(-8000,Math.min(8000,-Zc*Math.cos(th)/(Math.abs(sn)<1e-3?1e-3*Math.sign(sn||1):sn)));return [R,X];}};
   }
   if(t==="dipole"||t==="invv"||t==="nvis"){
-    const G=fresnel(Math.PI/2,S.f,"h")[0];
+    const G=fresnel(Math.PI/2,S.f,"h",ctx.ground)[0];
     R0=73.1+G*R12(2*ctx.h,ctx.lam);if(t==="invv")R0*=0.8;
   }else if(t==="efhw")R0=2800/49;
   else if(t==="vert")R0=36;
   else if(t==="sloper")R0=42;
+  else if(t==="invertedl")R0=ctx.invLMode==="3/4"?35+25*ctx.fv:15+21*ctx.fv;
   else R0=105;
   return {R0:Math.max(R0,5),Q:QF[t]||12,f0:S.f};
 }
@@ -151,6 +194,26 @@ function feedIn(gL,f,cable,len){
   return {g,loss:-10*Math.log10(Math.max(mag*pl/pin,1e-9))};
 }
 const zFromGamma=(g,z0)=>{const z=cdiv([1+g[0],g[1]],[1-g[0],-g[1]]);return [z[0]*z0,z[1]*z0];};
-root.AntennaRF={leOf,whipElec,sloperGeom,freeInfo,wireF,WHIP,CABLES,feedIn,zFromGamma,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
+
+/* ---- 2D spherical-Earth single-hop skywave & skip zone estimate ---- */
+const RE_KM=6371;
+function hopKm(elDeg,hI){
+  const th=Math.max(0.5,Math.min(90,elDeg))*DEG;
+  if(th>=Math.PI/2-1e-4)return 0;
+  const sinA=Math.min(1,RE_KM/(RE_KM+hI)*Math.cos(th));
+  const psi=Math.max(0,Math.PI/2-th-Math.asin(sinA));
+  return 2*RE_KM*psi;
+}
+function skywave(takeoffDeg,loElevDeg,hiElevDeg,layerH,gwKm){
+  const hI=layerH||280,gw=gwKm!==undefined?gwKm:40;
+  const mainKm=hopKm(takeoffDeg,hI);
+  const hi=Math.min(90,Math.max(takeoffDeg,hiElevDeg!==undefined?hiElevDeg:takeoffDeg+15));
+  const lo=Math.max(2,Math.min(takeoffDeg,loElevDeg!==undefined?loElevDeg:takeoffDeg-15));
+  const innerKm=hopKm(hi,hI),outerKm=hopKm(lo,hI);
+  const skipKm=Math.max(0,innerKm-gw);
+  return {hI,gw,mainKm,innerKm,outerKm,skipKm,maxHopKm:hopKm(0.5,hI),loElev:lo,hiElev:hi};
+}
+
+root.AntennaRF={leOf,whipElec,sloperGeom,freeInfo,wireF,WHIP,GROUNDS,groundOf,CABLES,feedIn,zFromGamma,hopKm,skywave,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
 if(typeof module!=="undefined")module.exports=root.AntennaRF;
 })(typeof window!=="undefined"?window:globalThis);

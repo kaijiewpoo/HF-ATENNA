@@ -31,7 +31,15 @@ const EX=[
 {id:"doublet",focus:"fldF",title:"Doublet: ย่านที่จูนยาก",text:"Doublet ตัดไว้ครึ่งคลื่นที่ 7.1 MHz ใช้หลายย่านด้วย ATU แต่ที่บางย่านลวดยาวเท่ากับจำนวนเต็มของแลมบ์ดา อิมพีแดนซ์สูงมาก เปลี่ยน <b>ความถี่ใช้งาน</b> ไปหาย่านที่ <b>ความต้านทานที่จุดป้อนเกิน 2,000 Ω</b>",
  setup:{type:"doublet",f:7.1,H:10,fd:7.1},solution:{f:14.2},
  check:c=>need(c,"doublet")||(()=>{const z=c.MD.zf(c.S.f);return z[0]>2000?{ok:true,msg:`ถูกต้อง ที่ ${c.S.f} MHz ลวดยาว ${c.R.ratio.toFixed(2)}λ กระแสที่จุดป้อนต่ำมาก R ≈ ${Math.round(z[0]).toLocaleString("en-US")} Ω ATU จูนยาก (ใช้สายคู่เปิดเพราะสูญเสียน้อยแม้ SWR สูง)`}:{ok:false,msg:`ที่ ${c.S.f} MHz R ≈ ${Math.round(z[0]).toLocaleString("en-US")} Ω ยังไม่เกิน 2,000 Ω`};})(),
- hint:"ที่ 7.1 MHz ลวดยาว ½λ ลองหาความถี่ที่ลวดยาว ≈ 1λ ซึ่งเป็นสองเท่า ≈ 14.2 MHz (ดูแถว \"ความยาวไฟฟ้า\")"}
+ hint:"ที่ 7.1 MHz ลวดยาว ½λ ลองหาความถี่ที่ลวดยาว ≈ 1λ ซึ่งเป็นสองเท่า ≈ 14.2 MHz (ดูแถว \"ความยาวไฟฟ้า\")"},
+{id:"invertedl",focus:"fldHV",title:"Inverted-L: ลดมุมยิงต่ำกว่า 30° สำหรับ DX",text:"Inverted-L ย่าน 40 ม. (7.1 MHz) ตอนนี้ตั้งส่วนแนวดิ่งเตี้ยเกินไป (2 ม.) ทำให้คลื่นพุ่งขึ้นฟ้าแบบ NVIS ปรับ <b>ความสูงส่วนแนวดิ่ง (h_vert)</b> ให้มุมยกสูงสุด <b>ต่ำกว่า 30°</b> เพื่อใช้ติดต่อระยะไกล (DX)",
+ setup:{type:"invertedl",f:7.1,hVert:2,invLMode:"1/4"},solution:{hVert:8},
+ check:c=>need(c,"invertedl")||(c.A.takeoff<30?{ok:true,msg:`ถูกต้อง มุมยิง ${c.A.takeoff}° เมื่อ h_vert = ${c.R.hv.toFixed(1)} ม. (สัดส่วนแนวดิ่ง ${(c.R.fracV*100).toFixed(0)}%) ยิ่งส่วนแนวดิ่งยาว คลื่นโพลาไรซ์แนวตั้งมุมต่ำยิ่งเด่น`}:{ok:false,msg:`มุมยิงยังเป็น ${c.A.takeoff}° ต้องต่ำกว่า 30° ลองเพิ่มความสูงส่วนแนวดิ่ง h_vert`}),
+ hint:"เพิ่มแถบ h_vert ให้ส่วนแนวดิ่งยาวขึ้นประมาณ 75–85% ของความยาวรวม (ราว 8 ม. ที่ 7.1 MHz) แล้วสังเกตมุมยกในขั้นที่ 5"},
+{id:"whipground",focus:"fldWRg",title:"เสาแส้: ปรับปรุงกราวด์ให้ประสิทธิภาพเกิน 50%",text:"เสาแส้ 3 ม. ที่ 14.2 MHz แต่ระบบกราวด์แย่ (R_ground = 22 Ω) ทำให้กำลังส่วนใหญ่เสียเป็นความร้อนในดิน ปรับลด <b>ความต้านทานกราวด์ (R_ground)</b> (หรือเพิ่ม Q ขดลวด) ให้ประสิทธิภาพ <b>เกิน 50%</b>",
+ setup:{type:"whip",f:14.2,whipL:3,whipRg:22,whipQc:200},solution:{whipRg:4},
+ check:c=>need(c,"whip")||(c.R.eta>0.5?{ok:true,msg:`ถูกต้อง ประสิทธิภาพ ${(c.R.eta*100).toFixed(0)}% เมื่อ R_ground = ${c.R.rg} Ω, Q = ${c.R.qc} กราวด์ที่ดี (สายเรเดียล/ตัวถังรถที่ต่อแน่น) ช่วยลดการสูญเสียได้มหาศาล`}:{ok:false,msg:`ประสิทธิภาพ ${(c.R.eta*100).toFixed(0)}% ยังไม่เกิน 50% ลองลดค่า R_ground`}),
+ hint:"ประสิทธิภาพ = Rr ÷ (Rr + R_ground + R_coil) ลองเลื่อนแถบ R_ground ลงไปทางซ้าย (เช่น 4–5 Ω) เพื่อจำลองการต่อกราวด์และเรเดียลที่ดี"}
 ];
 root.EXERCISES=EX;
 if(typeof module!=="undefined")module.exports=EX;

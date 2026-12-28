@@ -113,8 +113,11 @@ label{display:block;font-size:.9rem;color:var(--muted);margin:0 0 6px}
 input[type=number],select{width:100%;font:inherit;font-size:1.05rem;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#F9FBFD;color:var(--ink);font-variant-numeric:tabular-nums;min-height:2.8rem}
 input[type=number]:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two>div{min-width:0}
 input[type=range]{width:100%;accent-color:var(--accent);height:1.8rem;margin:0}
 .rv{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+label.chk{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font-size:.94rem;cursor:pointer;margin:0}
+label.chk input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:var(--accent);flex:none;margin:0}
 
 /* step 3: results */
 .big{font-family:var(--serif);font-weight:300;font-size:3rem;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:2px}
@@ -145,8 +148,13 @@ dt{color:var(--muted)} dd{margin:0;text-align:right;font-weight:500}
 @media(max-width:640px){.polars{grid-template-columns:1fr}}
 figure{margin:0;min-width:0}
 figcaption{display:flex;align-items:center;justify-content:center;gap:2px;font-size:.95rem;font-weight:500;color:var(--ink);text-align:center;margin-bottom:6px}
-#polEl,#polAz,#smith,#swrChart{width:100%;height:auto;display:block}
+#polEl,#polAz,#smith,#swrChart,#skyChart{width:100%;height:auto;display:block}
 #polAz{max-width:340px;margin:0 auto}
+.skybox{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.skyhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.skyhead h3{margin:0;display:flex;align-items:center;gap:4px}
+.skyhead select{width:auto;max-width:100%;min-height:2.2rem;padding:4px 10px;font-size:.9rem}
+#skyMeta{margin-top:10px;margin-bottom:0}
 .feedgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:14px}
 @media(max-width:720px){.feedgrid{grid-template-columns:1fr}}
 .feedgrid .field{margin-bottom:8px}
