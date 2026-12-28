@@ -58,6 +58,10 @@ const srv = http.createServer((q, r) => {
   assert.ok(await p.isVisible("#mbBox"), "multiband SWR box visible for OCF dipole");
   assert.strictEqual((await p.$$("#mbGrid .mbitem")).length, 8, "eight HF bands in multiband summary");
   assert.ok(await p.isVisible("#importJson") && await p.isVisible("#savePatPng") && await p.isVisible("#saveSwrPng"), "import/export buttons visible");
+  assert.ok((await p.textContent("#rfExpMeta")).includes("ม."), "RF exposure safe distance rendered");
+  await p.fill("#rotSl", "45");
+  await p.dispatchEvent("#rotSl", "input");
+  assert.ok((await p.textContent("#rotv")).includes("45°"), "azimuth rotation updates compass");
 
   /* share link round trip (including ground & ionosphere settings) */
   await p.click('.typebar [data-t="doublet"]');

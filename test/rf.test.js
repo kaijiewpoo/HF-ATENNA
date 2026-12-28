@@ -122,3 +122,10 @@ test("multibandSwr evaluates all 8 HF bands realistically for EFHW, OCF, and Ran
   const rw=RF.multibandSwr({type:"randomwire",f:7.1,k:1,H:10,rwL:16.2,z0:50},16.2);
   assert.ok(rw.every(b=>Number.isFinite(b.swr)&&b.swr>=1));
 });
+test("rfExposure computes realistic FCC OET-65 safe distances",()=>{
+  const ssb=RF.rfExposure(100,6.5,14.2,"ssb",0),ft8=RF.rfExposure(100,6.5,14.2,"ft8",0);
+  assert.ok(ssb.dPub>ssb.dCtrl&&ssb.dCtrl>0.5);
+  assert.ok(ft8.dPub>ssb.dPub&&ft8.dPub>2.0&&ft8.dPub<4.0,"FT8 100W 20m dipole public dist ~2.9m, got "+ft8.dPub);
+  const lossy=RF.rfExposure(100,6.5,14.2,"ft8",3);
+  assert.ok(lossy.dPub<ft8.dPub,"feedline loss reduces radiated EIRP and safe distance");
+});

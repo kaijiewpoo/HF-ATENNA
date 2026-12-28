@@ -22,7 +22,7 @@ const TYPE_INFO={
   ocfdipole:["Dipole ½λ ป้อนเยื้องศูนย์ 33%/67% ผ่าน 4:1 Current Balun","ใช้งานหลายย่านฮาร์มอนิกคู่ (เช่น 40/20/10 ม.) ด้วยสายโคแอกซ์ 50 Ω"],
   magloop:["ห่วงโลหะขนาดเล็กจูนด้วยตัวเก็บประจุ มี Null คมมากและไม่ต้องใช้กราวด์","พื้นที่จำกัดมาก/ระเบียงคอนโด หรือหมุนตัดสัญญาณรบกวน QRM"]
 };
-const S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10,whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",ground:"avg",nvisRef:false,efhwChoke:true,ionoH:280,loopD:1.0,loopTube:22,mufTime:"day",mufSolar:"med"};
+const S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10,whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",ground:"avg",nvisRef:false,efhwChoke:true,ionoH:280,loopD:1.0,loopTube:22,mufTime:"day",mufSolar:"med",rot:0,txPower:100,txMode:"ssb"};
 let showLobe=true,sweepPct=0,A=null,MD=null,lobe=null,CMP=null;
 const ft=m=>m*3.28084, n2=x=>x.toFixed(2);
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,17 +55,18 @@ const M={
   acc:new THREE.MeshStandardMaterial({color:0x0F7B8A,metalness:.2,roughness:.4}),
   rope:new THREE.MeshStandardMaterial({color:0xA9B6C4,roughness:.8})
 };
-let pulses=[],labels=[],E=10,settle=0;
+let pulses=[],labels=[],E=10,settle=0,antGroup=null;
+const addObj=o=>(antGroup||world).add(o);
 
 function cyl(a,b,r,mat,rb){
   const d=b.clone().sub(a),len=d.length();if(len<1e-4)return null;
   const m=new THREE.Mesh(new THREE.CylinderGeometry(r,rb||r,len,18),mat);
-  m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.castShadow=true;world.add(m);return m;
+  m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.castShadow=true;addObj(m);return m;
 }
-function ball(p,r,mat){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat);m.position.copy(p);m.castShadow=true;world.add(m);return m}
-function box(p,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.copy(p);m.castShadow=true;world.add(m);return m}
-function label(text,p,acc){const el=document.createElement("div");el.className="lbl"+(acc?" a":"");el.textContent=text;labelsEl.appendChild(el);labels.push({el,p});}
-function mast(x,z,top,r){cyl(V(x,0,z),V(x,top,z),r,M.mast,r*1.7);const b=new THREE.Mesh(new THREE.CylinderGeometry(r*3,r*3.6,r*.8,24),M.ink);b.position.set(x,r*.4,z);b.receiveShadow=true;world.add(b);}
+function ball(p,r,mat){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat);m.position.copy(p);m.castShadow=true;addObj(m);return m}
+function box(p,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.copy(p);m.castShadow=true;addObj(m);return m}
+function label(text,p,acc,fixed){const el=document.createElement("div");el.className="lbl"+(acc?" a":"");el.textContent=text;labelsEl.appendChild(el);labels.push({el,p,fixed:!!fixed});}
+function mast(x,z,top,r){cyl(V(x,0,z),V(x,top,z),r,M.mast,r*1.7);const b=new THREE.Mesh(new THREE.CylinderGeometry(r*3,r*3.6,r*.8,24),M.ink);b.position.set(x,r*.4,z);b.receiveShadow=true;addObj(b);}
 function rope(a,b,r){cyl(a,b,r*.45,M.rope);}
 function coax(feed,r){const g=V(feed.x,.06,feed.z);cyl(feed,g,r*1.4,M.ink);cyl(g,V(g.x,.06,g.z+E*.9),r*1.4,M.ink);}
 const lerpV=(a,b,t)=>a.clone().lerp(b,t);
@@ -91,6 +92,8 @@ function build(){
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(E*5,E*5),new THREE.ShadowMaterial({opacity:.16}));sh.rotation.x=-Math.PI/2;sh.receiveShadow=true;world.add(sh);
   [.5,1,1.5].forEach(k=>{const r=new THREE.Mesh(new THREE.RingGeometry(E*k-E*.004,E*k,128),new THREE.MeshBasicMaterial({color:0x0F7B8A,transparent:true,opacity:.14,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=.01;world.add(r);});
   for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.975,1,128),new THREE.MeshBasicMaterial({color:0x0F7B8A,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.02;world.add(m);pulses.push(m);}
+  antGroup=new THREE.Group();antGroup.rotation.y=-(S.rot||0)*Math.PI/180;world.add(antGroup);
+  label("N (เหนือ)",V(0,.2,-E*1.45),false,true);
 
   sun.position.set(E*.8,E*1.6,E*.7);sun.target.position.set(0,0,0);
   const sc=sun.shadow.camera;sc.left=sc.bottom=-E*1.6;sc.right=sc.top=E*1.6;sc.near=.1;sc.far=E*6;sc.updateProjectionMatrix();
@@ -151,9 +154,9 @@ function build(){
     label("ข้างละ "+mfmt(L/2),lerpV(a,f,.5).setY(H+.2));label("ข้างละ "+mfmt(L/2),lerpV(f,b,.5).setY(H+.2));label("จุดป้อน",f,true);
   }
   if(type==="whip"){
-    const body=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.3,1.7),new THREE.MeshStandardMaterial({color:0xD3DCE6,roughness:.7}));body.position.set(0,1.3,0);body.castShadow=true;world.add(body);
-    const cab=new THREE.Mesh(new THREE.BoxGeometry(1.2,.7,1.6),new THREE.MeshStandardMaterial({color:0xC2CDD9,roughness:.7}));cab.position.set(1.0,2.0,0);cab.castShadow=true;world.add(cab);
-    [[-1.2,.85],[-1.2,-.85],[1.2,.85],[1.2,-.85]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.3,24),M.ink);w.rotation.x=Math.PI/2;w.position.set(x,.45,z);w.castShadow=true;world.add(w);});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.3,1.7),new THREE.MeshStandardMaterial({color:0xD3DCE6,roughness:.7}));body.position.set(0,1.3,0);body.castShadow=true;addObj(body);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(1.2,.7,1.6),new THREE.MeshStandardMaterial({color:0xC2CDD9,roughness:.7}));cab.position.set(1.0,2.0,0);cab.castShadow=true;addObj(cab);
+    [[-1.2,.85],[-1.2,-.85],[1.2,.85],[1.2,-.85]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.3,24),M.ink);w.rotation.x=Math.PI/2;w.position.set(x,.45,z);w.castShadow=true;addObj(w);});
     const base=V(-1.2,1.95,0),cb=V(-1.2,2.3,0),top=V(-1.2,2.3+L,0);
     cyl(base,cb,.09,M.acc);cyl(cb,top,wr*.6,M.alu,wr*1.4);ball(top,wr*1.6,M.acc);
     label("เสาแส้ "+mfmt(L),V(-1.2,2.3+L*.6,0));label("ขดโหลด + ATU",cb,true);label("กราวด์ = ตัวรถ",V(0,.2,0));
@@ -235,9 +238,9 @@ function build(){
     const r=R.D/2,baseY=Math.max(H,1.5),cy=baseY+r,tr=Math.max((S.loopTube||22)/1000,wr*1.3);
     mast(0,0,baseY,mr*.9);
     const torus=new THREE.Mesh(new THREE.TorusGeometry(r,tr,20,64),M.wire);
-    torus.position.set(0,cy,0);torus.castShadow=true;world.add(torus);
+    torus.position.set(0,cy,0);torus.castShadow=true;addObj(torus);
     const cr=r*.22,coup=new THREE.Mesh(new THREE.TorusGeometry(cr,tr*.45,14,36),M.alu);
-    coup.position.set(0,baseY+cr+.05,0);coup.castShadow=true;world.add(coup);
+    coup.position.set(0,baseY+cr+.05,0);coup.castShadow=true;addObj(coup);
     box(V(0,cy+r,0),tr*5,tr*4,tr*4,M.acc);
     coax(V(0,baseY+.05,0),wr);
     label("ห่วงหลัก Ø "+mfmt(R.D),V(r+.15,cy,0));
@@ -278,7 +281,7 @@ function addLobe(){
   g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);
   const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));
   const wf=new THREE.LineSegments(new THREE.WireframeGeometry(g),new THREE.LineBasicMaterial({color:0x0F7B8A,transparent:true,opacity:.12,depthWrite:false}));
-  lobe=new THREE.Group();lobe.add(mesh,wf);lobe.visible=showLobe;world.add(lobe);
+  lobe=new THREE.Group();lobe.add(mesh,wf);lobe.visible=showLobe;addObj(lobe);
   const tag=(t,p,acc)=>{label(t,p,acc);labels[labels.length-1].lobe=true;};
   const pk=A.az*Math.PI/180,te=A.takeoff*Math.PI/180;
   tag("แรงสุด "+A.takeoff+"°",V(Math.cos(te)*Math.cos(pk)*sc,Math.sin(te)*sc,Math.cos(te)*Math.sin(pk)*sc),true);
@@ -357,6 +360,7 @@ function syncControls(){
   $("nvisRef").checked=!!S.nvisRef;$("efhwChoke").checked=S.efhwChoke!==false;
   $("rwl").value=S.rwL;$("invlMode").value=S.invLMode;$("hvSl").value=S.hVert;$("f2").value=S.f2;$("spiderBand").value=S.spiderBand;
   $("loopD").value=S.loopD;$("loopTube").value=String(S.loopTube);$("mufTime").value=S.mufTime;$("mufSolar").value=S.mufSolar;
+  $("rotSl").value=S.rot||0;$("txPower").value=String(S.txPower||100);$("txMode").value=S.txMode||"ssb";
   $("z0").value=String(S.z0);$("cable").value=S.cable;$("len").value=S.len;
   $("fldH").hidden=S.type==="whip"||S.type==="invertedl";$("fldW").hidden=S.type!=="whip";$("fldWRg").hidden=S.type!=="whip";$("fldWQc").hidden=S.type!=="whip";
   $("fldNvisRef").hidden=S.type!=="nvis";$("fldEfhw").hidden=S.type!=="efhw";
@@ -368,7 +372,7 @@ function syncControls(){
 }
 let pend=false;function updateSoon(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;update();});}
 /* share link: state lives in the URL hash */
-const HK={t:"type",f:"f",k:"k",h:"H",g:"ground",z:"z0",c:"cable",l:"len",w:"whipL",rg:"whipRg",qc:"whipQc",n:"n",d:"fd",rw:"rwL",hv:"hVert",im:"invLMode",f2:"f2",sb:"spiderBand",nr:"nvisRef",ec:"efhwChoke",ld:"loopD",lt:"loopTube",io:"ionoH",mt:"mufTime",ms:"mufSolar"};
+const HK={t:"type",f:"f",k:"k",h:"H",g:"ground",z:"z0",c:"cable",l:"len",w:"whipL",rg:"whipRg",qc:"whipQc",n:"n",d:"fd",rw:"rwL",hv:"hVert",im:"invLMode",f2:"f2",sb:"spiderBand",nr:"nvisRef",ec:"efhwChoke",ld:"loopD",lt:"loopTube",io:"ionoH",mt:"mufTime",ms:"mufSolar",r:"rot"};
 function writeHash(){try{const p=new URLSearchParams();for(const [k,v] of Object.entries(HK))p.set(k,typeof S[v]==="boolean"?(S[v]?"1":"0"):S[v]);history.replaceState(null,"","#"+p.toString());}catch(_){}}
 function readHash(){
   try{const p=new URLSearchParams(location.hash.slice(1));if(!p.has("t"))return;
@@ -390,6 +394,7 @@ function readHash(){
     if([110,250,280].includes(parseInt(p.get("io"),10)))S.ionoH=parseInt(p.get("io"),10);
     if(["day","night"].includes(p.get("mt")))S.mufTime=p.get("mt");
     if(["low","med","high"].includes(p.get("ms")))S.mufSolar=p.get("ms");
+    set("rot",num("r",0,355));
   }catch(_){}
 }
 $("chips").innerHTML=BANDS.map(b=>`<button class="chip" data-f="${b[1]}">${b[0]}</button>`).join("");
@@ -411,9 +416,12 @@ $("loopD").addEventListener("input",e=>{S.loopD=parseFloat(e.target.value);$("lo
 $("loopTube").addEventListener("change",e=>{S.loopTube=parseInt(e.target.value,10)||22;update();});
 $("mufTime").addEventListener("change",e=>{S.mufTime=e.target.value;renderSkywave();writeHash();});
 $("mufSolar").addEventListener("change",e=>{S.mufSolar=e.target.value;renderSkywave();writeHash();});
+$("rotSl").addEventListener("input",e=>{S.rot=parseInt(e.target.value,10)||0;if(antGroup)antGroup.rotation.y=-S.rot*Math.PI/180;renderPattern();writeHash();});
+$("txPower").addEventListener("change",e=>{S.txPower=parseInt(e.target.value,10)||100;renderRfExp();});
+$("txMode").addEventListener("change",e=>{S.txMode=e.target.value;renderRfExp();});
 $("cmpSnap").addEventListener("click",()=>{
   const gInfo=AntennaRF.groundOf(S.ground);
-  CMP={label:`${TYPES[S.type]} @ ${S.f} MHz (H=${S.type==="invertedl"?S.hVert:S.H}ม., ${gInfo.name.split(" ")[0]})`,elev:[...A.elev],azim:[...A.azim],takeoff:A.takeoff,gain:A.gain,bw:A.bw};
+  CMP={label:`${TYPES[S.type]} @ ${S.f} MHz (H=${S.type==="invertedl"?S.hVert:S.H}ม., ${gInfo.name.split(" ")[0]})`,elev:[...A.elev],azim:[...A.azim],takeoff:A.takeoff,gain:A.gain,bw:A.bw,rot:S.rot||0};
   $("cmpClear").hidden=false;renderPattern();
 });
 $("cmpClear").addEventListener("click",()=>{CMP=null;$("cmpClear").hidden=true;renderPattern();});
@@ -432,7 +440,7 @@ $("spinBtn").addEventListener("click",()=>setSpin(!controls.autoRotate));
 controls.addEventListener("start",()=>{if(controls.autoRotate)setSpin(false);});
 $("viewBtn").addEventListener("click",()=>{camera.position.copy(controls.target).addScaledVector(V(1,.55,1.35).normalize(),E*2.2);controls.update();});
 const APP_URL="https://kaijiewpoo.github.io/HF-ATENNA/",APP_REPO="https://github.com/kaijiewpoo/HF-ATENNA",APP_VER="1.0.0";
-const DEF_S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10,whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",ground:"avg",nvisRef:false,efhwChoke:true,ionoH:280,loopD:1.0,loopTube:22,mufTime:"day",mufSolar:"med"};
+const DEF_S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10,whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",ground:"avg",nvisRef:false,efhwChoke:true,ionoH:280,loopD:1.0,loopTube:22,mufTime:"day",mufSolar:"med",rot:0,txPower:100,txMode:"ssb"};
 const shareUrl=()=>{writeHash();return location.protocol==="http:"||location.protocol==="https:"?(location.hostname==="localhost"||location.hostname==="127.0.0.1"?APP_URL+location.hash:location.href):APP_URL+location.hash;};
 function compactShareUrl(){
   const p=new URLSearchParams();p.set("t",S.type);p.set("f",S.f);
@@ -482,6 +490,7 @@ function applyImportedState(raw){
   if([12,22,28].includes(Number(src.loopTube)))next.loopTube=Number(src.loopTube);
   if(["day","night"].includes(src.mufTime))next.mufTime=src.mufTime;
   if(["low","med","high"].includes(src.mufSolar))next.mufSolar=src.mufSolar;
+  next.rot=Math.round(num(src.rot,0,355,0)/5)*5;
   Object.assign(S,next);
   sweepPct=0;$("sw").value=0;syncControls();update();return true;
 }
@@ -592,18 +601,31 @@ function renderPattern(){
   s+=`<text x="${Math.min(Math.max(px+(Math.cos(tk)>=0?9:-9),30),270)}" y="${Math.max(py-6,12)}" font-size="${fz(14)}" font-weight="600" fill="var(--ink)" text-anchor="${Math.cos(tk)>=0?"start":"end"}">${A.takeoff}°</text>`;
   s+=`<text x="${cx+3}" y="${150-Rr*2/3+12}" font-size="${fz(10)}" fill="var(--muted)">−10 dB</text><text x="${cx+3}" y="${150-Rr/3+12}" font-size="${fz(10)}" fill="var(--muted)">−20 dB</text><text x="150" y="170" font-size="${fz(11)}" text-anchor="middle" fill="var(--muted)">พื้นดิน</text><text x="290" y="145" font-size="${fz(10)}" text-anchor="end" fill="var(--muted)">ขอบฟ้า 0°</text><text x="145" y="14" font-size="${fz(10)}" text-anchor="end" fill="var(--muted)">90° ตรงขึ้นฟ้า</text>`;
   $("polEl").innerHTML=s;
+  const rot=S.rot||0,rotRad=rot*Math.PI/180;
   let z=[1,2/3,1/3].map((k,i)=>`<circle cx="150" cy="150" r="${Rr*k}" fill="none" stroke="var(--line)" ${i?'stroke-dasharray="3 3"':'stroke-width="1.4"'}/>`).join("");
   for(let a=0;a<180;a+=30){const t=a*Math.PI/180;z+=`<line x1="${150-Rr*Math.cos(t)}" y1="${150+Rr*Math.sin(t)}" x2="${150+Rr*Math.cos(t)}" y2="${150-Rr*Math.sin(t)}" stroke="var(--line)"/>`;}
-  d="";A.azim.forEach((v,i)=>{const t=i*3*Math.PI/180,r=pr(v)*Rr;d+=(i?"L":"M")+(150+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
+  d="";A.azim.forEach((v,i)=>{const t=i*3*Math.PI/180-rotRad,r=pr(v)*Rr;d+=(i?"L":"M")+(150+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
   if(CMP){
-    let dc="";CMP.azim.forEach((v,i)=>{const t=i*3*Math.PI/180,r=pr(v)*Rr;dc+=(i?"L":"M")+(150+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
+    const cRad=(CMP.rot||0)*Math.PI/180;let dc="";
+    CMP.azim.forEach((v,i)=>{const t=i*3*Math.PI/180-cRad,r=pr(v)*Rr;dc+=(i?"L":"M")+(150+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
     z+=`<path d="${dc}Z" fill="var(--brass)" fill-opacity=".12" stroke="var(--brass)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
   }
   z+=`<path d="${d}Z" fill="var(--accent)" fill-opacity=".2" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
-  z+=(S.type==="vert"||S.type==="whip")?`<circle cx="150" cy="150" r="4.5" fill="var(--ink)"/>`:S.type==="spidernvis"?`<line x1="${150-Rr*.26}" y1="150" x2="${150+Rr*.26}" y2="150" stroke="var(--brass)" stroke-width="3.5" stroke-linecap="round"/><line x1="150" y1="${150-Rr*.26}" x2="150" y2="${150+Rr*.26}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>`:`<line x1="${150-Rr*.28}" y1="150" x2="${150+Rr*.28}" y2="150" stroke="var(--brass)" stroke-width="4" stroke-linecap="round"/>`;
+  const wdx=Rr*.28*Math.cos(-rotRad),wdy=Rr*.28*Math.sin(-rotRad);
+  z+=(S.type==="vert"||S.type==="whip")?`<circle cx="150" cy="150" r="4.5" fill="var(--ink)"/>`:S.type==="spidernvis"?`<line x1="${(150-wdx).toFixed(1)}" y1="${(150+wdy).toFixed(1)}" x2="${(150+wdx).toFixed(1)}" y2="${(150-wdy).toFixed(1)}" stroke="var(--brass)" stroke-width="3.5" stroke-linecap="round"/><line x1="${(150+wdy).toFixed(1)}" y1="${(150+wdx).toFixed(1)}" x2="${(150-wdy).toFixed(1)}" y2="${(150-wdx).toFixed(1)}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>`:`<line x1="${(150-wdx).toFixed(1)}" y1="${(150+wdy).toFixed(1)}" x2="${(150+wdx).toFixed(1)}" y2="${(150-wdy).toFixed(1)}" stroke="var(--brass)" stroke-width="4" stroke-linecap="round"/>`;
+  /* N / E / S / W compass markers */
+  z+=`<text x="150" y="13" font-size="${fz(12)}" font-weight="700" text-anchor="middle" fill="var(--accent-ink)">N 0°</text>`;
+  z+=`<text x="291" y="154" font-size="${fz(11)}" font-weight="600" text-anchor="end" fill="var(--muted)">E</text>`;
+  z+=`<text x="150" y="296" font-size="${fz(11)}" font-weight="600" text-anchor="middle" fill="var(--muted)">S</text>`;
+  z+=`<text x="9" y="154" font-size="${fz(11)}" font-weight="600" text-anchor="start" fill="var(--muted)">W</text>`;
   z+=`<text x="${150+3}" y="${150-Rr*2/3+12}" font-size="${fz(10)}" fill="var(--muted)">−10 dB</text><text x="${150+3}" y="${150-Rr/3+12}" font-size="${fz(10)}" fill="var(--muted)">−20 dB</text>`;
-  z+=(S.type==="vert"||S.type==="whip")?"":`<text x="150" y="172" font-size="${fz(10)}" text-anchor="middle" fill="var(--brass)" font-weight="600">${S.type==="spidernvis"?"แนวลวดไขว้ 2 ย่าน":"แนวลวด"}</text>`;
   $("polAz").innerHTML=z;
+  const dirs=["N (เหนือ)","NE (ตะวันออกเฉียงเหนือ)","E (ตะวันออก)","SE (ตะวันออกเฉียงใต้)","S (ใต้)","SW (ตะวันตกเฉียงใต้)","W (ตะวันตก)","NW (ตะวันตกเฉียงเหนือ)"];
+  const dirName=deg=>dirs[Math.round(((deg%360)+360)%360/45)%8];
+  const mainBear=((90-A.az+rot)%360+360)%360;
+  const dxHint=b=>b>=25&&b<=65?" · ทิศญี่ปุ่น/เกาหลี":b>=295&&b<=340?" · ทิศยุโรป":b>=130&&b<=175?" · ทิศออสเตรเลีย":b>=245&&b<=290?" · ทิศตะวันออกกลาง/แอฟริกา":"";
+  $("rotv").textContent=`${rot}° (${dirName(rot).split(" ")[0]})`;
+  $("rotInfo").innerHTML=["vert","whip","spidernvis"].includes(S.type)?`สายอากาศแผ่รอบทิศทาง 360° (Omni)`:`ทิศลำหลักชี้ไปที่ <b>${Math.round(mainBear)}° ${dirName(mainBear)}</b>${dxHint(mainBear)}`;
   const use=A.takeoff>=60?"ระยะใกล้ (NVIS)":A.takeoff>=35?"ระยะกลาง":"ระยะไกล (DX)";
   $("patMeta").innerHTML=stat("มุมยกสูงสุด","takeoff",A.takeoff+"°",use)+stat("ความกว้างลำ (แนวตั้ง)","beamwidth","≈ "+A.bw+"°")+stat("เกนสูงสุด","gain",A.gain.toFixed(1),"","dBi");
   const cb=$("cmpBar");
@@ -748,7 +770,15 @@ function renderSwr(){
   if(hasLine)s+=`<circle cx="${xs}" cy="${Y(AntennaRF.swrOf(o.g))}" r="4.5" fill="var(--ink)" stroke="#fff" stroke-width="1.5"/>`;
   s+=`<g font-size="${fz(13)}" fill="var(--ink)"><line x1="${l+w*.3}" y1="${t+8}" x2="${l+w*.3+22}" y2="${t+8}" stroke="var(--accent)" stroke-width="2.4"/><text x="${l+w*.3+28}" y="${t+12}">ที่สายอากาศ</text>${hasLine?`<line x1="${l+w*.3+124}" y1="${t+8}" x2="${l+w*.3+146}" y2="${t+8}" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="5 3"/><text x="${l+w*.3+152}" y="${t+12}">ที่เครื่องส่ง</text>`:""}</g>`;
   $("swrChart").innerHTML=s;
-  renderMultiband();
+  renderMultiband();renderRfExp();
+}
+function renderRfExp(){
+  const el=$("rfExpMeta");if(!el||!A||!MD)return;
+  const o0=inOf(MD.f0||S.f),ex=AntennaRF.rfExposure(S.txPower||100,A.gain,S.f,S.txMode||"ssb",o0.loss);
+  const f1=x=>x<0.5?"< 0.5":x.toFixed(1);
+  el.innerHTML=
+    stat("ระยะปลอดภัยผู้ปฏิบัติงาน (Controlled)","rfexp",f1(ex.dCtrl),`EIRP เฉลี่ย ${ex.eirp.toFixed(0)} W`,"ม.",ex.dCtrl>3?"bad":"good")+
+    stat("ระยะปลอดภัยบุคคลทั่วไป (Public)","",f1(ex.dPub),`เกณฑ์ FCC/ICNIRP @ ${S.f} MHz`,"ม.",ex.dPub>5?"bad":"");
 }
 const MB_TYPES=["ocfdipole","efhw","randomwire","doublet","longwire","spidernvis"];
 function renderMultiband(){
@@ -981,7 +1011,7 @@ function frame(t){
   pulses.forEach((m,i)=>{const p=reduce?(i+.5)/3:((t*.00016)+i/3)%1;m.scale.setScalar(E*(.25+1.9*p));m.material.opacity=.32*(1-p);});
   const w=stage.clientWidth,h=stage.clientHeight,placed=[];
   /* project labels; push a label upward when it would cover one already placed */
-  labels.forEach(l=>{tmp.copy(l.p).project(camera);if(tmp.z>1||(l.lobe&&!showLobe)){l.el.style.display="none";return;}l.el.style.display="";
+  labels.forEach(l=>{tmp.copy(l.p);if(!l.fixed&&antGroup){antGroup.updateMatrixWorld();tmp.applyMatrix4(antGroup.matrixWorld);}tmp.project(camera);if(tmp.z>1||(l.lobe&&!showLobe)){l.el.style.display="none";return;}l.el.style.display="";
     if(!l.w){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight;}
     const x=(tmp.x*.5+.5)*w;let y=(-tmp.y*.5+.5)*h;
     for(let pass=0;pass<3;pass++){let moved=false;for(const q of placed)if(Math.abs(x-q.x)<(l.w+q.w)/2+4&&Math.abs(y-q.y)<l.h+3){y=q.y-l.h-4;moved=true;}if(!moved)break;}

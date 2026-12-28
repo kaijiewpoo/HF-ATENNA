@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#EDF2F7">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="src/style.css?v=8">
+<link rel="stylesheet" href="src/style.css?v=9">
 </head>
 <body>
 <div class="wrap">
@@ -43,6 +43,11 @@
       <div class="cmprow"><button type="button" class="chip" id="cmpSnap">📌 ล็อกเทียบ</button><button type="button" class="chip" id="cmpClear" hidden>✕ ล้าง</button><button type="button" class="chip" id="savePatPng">📷 บันทึกภาพ</button></div>
     </div>
     <div class="cmpbar" id="cmpBar" hidden></div>
+    <div class="rotbar">
+      <label for="rotSl">🧭 หมุนทิศการติดตั้ง (Bearing) <span class="rv" id="rotv"></span></label>
+      <input id="rotSl" type="range" min="0" max="355" step="5" value="0">
+      <div class="rotinfo" id="rotInfo"></div>
+    </div>
     <div class="stats" id="patMeta"></div>
     <div class="polars">
       <figure><figcaption>มองจากด้านข้าง: คลื่นพุ่งขึ้นมุมเท่าไร<button type="button" class="ib" data-help="elevcut" aria-label="อธิบายเพิ่มเติม">?</button></figcaption><svg id="polEl" viewBox="0 0 300 175" role="img" aria-label="รูปแบบการแผ่คลื่นแนวตั้ง"></svg></figure>
@@ -73,7 +78,7 @@
   <section class="card" id="s6" data-step="6">
     <div class="s5head">
       <h2><span class="num">6</span>ป้อนสัญญาณและตรวจ SWR<button type="button" class="ib" data-help="swrchart" aria-label="อธิบายเพิ่มเติม">?</button></h2>
-      <div class="cmprow"><button type="button" class="chip" id="saveSwrPng">📷 บันทึกกราฟ SWR</button></div>
+      <div class="cmprow"><button type="button" class="chip" data-help="winding">🧮 วิธีพัน Balun/UnUn</button><button type="button" class="chip" id="saveSwrPng">📷 บันทึกกราฟ SWR</button></div>
     </div>
     <div class="feedgrid">
       <div>
@@ -95,6 +100,14 @@
     <div class="mbbox" id="mbBox" hidden>
       <h3>สรุป SWR ทุกย่านสมัครเล่น (80–10 ม.)</h3>
       <div class="mbgrid" id="mbGrid"></div>
+    </div>
+    <div class="rfbox">
+      <div class="mufctl">
+        <span><b>⚡ ระยะปลอดภัยคลื่น RF</b><button type="button" class="ib" data-help="rfexp" aria-label="อธิบายเพิ่มเติม">?</button></span>
+        <select id="txPower" aria-label="กำลังส่ง"><option value="5">5 W (QRP)</option><option value="25">25 W</option><option value="100" selected>100 W (มาตรฐาน)</option><option value="400">400 W</option></select>
+        <select id="txMode" aria-label="โหมดส่งสัญญาณ"><option value="ssb" selected>SSB (25%)</option><option value="cw">CW (45%)</option><option value="ft8">FT8 / Digital (80%)</option><option value="fm">FM / Carrier (100%)</option></select>
+      </div>
+      <div class="stats s2" id="rfExpMeta"></div>
     </div>
   </section>
   <section class="card adv" id="sSmith">
@@ -181,14 +194,14 @@
   <div class="hbody" id="helpBody"></div>
   <div class="hrel" id="helpRel" hidden></div>
 </dialog>
-<script src="vendor/three.min.js?v=8"></script>
-<script src="vendor/OrbitControls.js?v=8"></script>
-<script src="src/calc.js?v=8"></script>
-<script src="src/rf.js?v=8"></script>
-<script src="src/qr.js?v=8"></script>
-<script src="src/help.js?v=8"></script>
-<script src="src/exercises.js?v=8"></script>
-<script src="src/app.js?v=8"></script>
+<script src="vendor/three.min.js?v=9"></script>
+<script src="vendor/OrbitControls.js?v=9"></script>
+<script src="src/calc.js?v=9"></script>
+<script src="src/rf.js?v=9"></script>
+<script src="src/qr.js?v=9"></script>
+<script src="src/help.js?v=9"></script>
+<script src="src/exercises.js?v=9"></script>
+<script src="src/app.js?v=9"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>

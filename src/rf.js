@@ -282,6 +282,20 @@ function multibandSwr(S,L){
   });
 }
 
-root.AntennaRF={leOf,whipElec,magloopElec,sloperGeom,freeInfo,wireF,WHIP,GROUNDS,groundOf,CABLES,HF_BANDS,feedIn,zFromGamma,hopKm,skywave,mufEstimate,multibandSwr,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
+/* ---- RF Exposure / Safe Distance estimator (FCC OET-65 / ICNIRP HF limits) ---- */
+const RF_MODES={ssb:{name:"SSB (25%)",duty:0.25},cw:{name:"CW (45%)",duty:0.45},ft8:{name:"FT8 / Digital (80%)",duty:0.80},fm:{name:"FM / Carrier (100%)",duty:1.0}};
+function rfExposure(watts,gainDbi,fMHz,mode,feedLossDb){
+  const m=RF_MODES[mode]||RF_MODES.ssb,pW=Math.max(0.5,Number(watts)||100),f=Math.max(1,Number(fMHz)||7.1);
+  const lossLin=Math.pow(10,-Math.max(0,Number(feedLossDb)||0)/10);
+  const pAvg=pW*m.duty*lossLin,eirp=pAvg*Math.pow(10,(Number(gainDbi)||0)/10);
+  const sCtrl=f<3?100:f<=30?900/(f*f):1.0;
+  const sPub=f<1.34?100:f<=30?180/(f*f):0.2;
+  /* FCC OET-65 Eq. 10 with conservative ground reflection factor 1.6 (1.6^2 = 2.56 -> 0.256 in mW/cm^2) */
+  const dCtrl=Math.sqrt((0.256*eirp)/(4*Math.PI*sCtrl));
+  const dPub=Math.sqrt((0.256*eirp)/(4*Math.PI*sPub));
+  return {watts:pW,mode:mode||"ssb",duty:m.duty,pAvg,eirp,sCtrl,sPub,dCtrl,dPub};
+}
+
+root.AntennaRF={leOf,whipElec,magloopElec,sloperGeom,freeInfo,wireF,WHIP,GROUNDS,groundOf,CABLES,HF_BANDS,RF_MODES,feedIn,zFromGamma,hopKm,skywave,mufEstimate,multibandSwr,rfExposure,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
 if(typeof module!=="undefined")module.exports=root.AntennaRF;
 })(typeof window!=="undefined"?window:globalThis);
