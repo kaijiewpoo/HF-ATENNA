@@ -52,6 +52,13 @@ const srv = http.createServer((q, r) => {
   await p.click("#themeBtn");
   assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.theme), "light");
 
+  /* multiband SWR overview visible for multiband types */
+  await p.click('.typebar [data-t="ocfdipole"]');
+  await p.waitForTimeout(200);
+  assert.ok(await p.isVisible("#mbBox"), "multiband SWR box visible for OCF dipole");
+  assert.strictEqual((await p.$$("#mbGrid .mbitem")).length, 8, "eight HF bands in multiband summary");
+  assert.ok(await p.isVisible("#importJson") && await p.isVisible("#savePatPng") && await p.isVisible("#saveSwrPng"), "import/export buttons visible");
+
   /* share link round trip (including ground & ionosphere settings) */
   await p.click('.typebar [data-t="doublet"]');
   await p.fill("#f", "14.2");

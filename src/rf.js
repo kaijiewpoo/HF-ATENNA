@@ -256,6 +256,32 @@ function mufEstimate(fMHz,takeoffDeg,timeOfDay,solar){
   return {foF2,muf,fot,hI,status};
 }
 
-root.AntennaRF={leOf,whipElec,magloopElec,sloperGeom,freeInfo,wireF,WHIP,GROUNDS,groundOf,CABLES,feedIn,zFromGamma,hopKm,skywave,mufEstimate,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
+/* ---- Multi-band SWR overview across standard HF amateur bands ---- */
+const HF_BANDS=[["80 ม.",3.6],["40 ม.",7.1],["30 ม.",10.12],["20 ม.",14.2],["17 ม.",18.1],["15 ม.",21.2],["12 ม.",24.94],["10 ม.",28.5]];
+function multibandSwr(S,L){
+  const t=S.type,z0=S.z0||50,f0=S.f;
+  const direct=["randomwire","doublet","longwire","spidernvis"].includes(t);
+  const md=direct?model(S,L):null;
+  return HF_BANDS.map(([band,f])=>{
+    let z;
+    if(direct){z=zAt(md,f);}
+    else if(t==="efhw"){
+      /* EFHW resonates at harmonics n * f0 (n = 1, 2, 3, 4...) */
+      const n=Math.max(1,Math.round(f/f0)),fn=n*f0,R0=57*(1+0.08*(n-1));
+      z=[R0,R0*18*(f/fn-fn/f)];
+    }else if(t==="ocfdipole"){
+      /* OCF 33%/67% resonates cleanly at 1x, 2x, 4x; 3x (odd harmonic) has higher impedance */
+      const n=Math.max(1,Math.round(f/f0)),fn=n*f0,isOdd3=n%3===0;
+      const R0=isOdd3?165:52*(1+0.06*(n-1));
+      z=[R0,R0*14*(f/fn-fn/f)];
+    }else{
+      const m1=model(S,L);z=zAt(m1,f);
+    }
+    const gL=gamma(z,z0),swr=swrOf(gL),status=swr<=2?"good":swr<=5?"atu":"hard";
+    return {band,f,swr,status};
+  });
+}
+
+root.AntennaRF={leOf,whipElec,magloopElec,sloperGeom,freeInfo,wireF,WHIP,GROUNDS,groundOf,CABLES,HF_BANDS,feedIn,zFromGamma,hopKm,skywave,mufEstimate,multibandSwr,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
 if(typeof module!=="undefined")module.exports=root.AntennaRF;
 })(typeof window!=="undefined"?window:globalThis);

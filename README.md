@@ -76,9 +76,9 @@
 | **สภาพพื้นดิน 4 แบบ** | เลือก **Poor** (ดินแห้ง/หิน), **Average** (ค่าเฉลี่ย), **Good** (ดินชื้น/หญ้า), หรือ **Salt Water** (น้ำทะเล) อัปเดตมุมยก เกน และอิมพีแดนซ์ทันที |
 | **โหมดเปรียบเทียบ (Compare Overlay)** | กด **📌 ล็อกเทียบ** ในขั้นที่ 5 เพื่อเก็บเส้นประสีทองของรูปแบบการแผ่คลื่นเดิม แล้วเปลี่ยนชนิดสาย ความสูง หรือพื้นดินเพื่อเทียบซ้อนบนกราฟเดียวกันพร้อมค่า Δ มุมยกและ Δ เกน |
 | **2D Skywave, Skip Zone & MUF Planner** | แผนภาพตัดขวางความโค้งโลกและชั้นไอโอโนสเฟียร์ (F-layer ~250–280 กม. / E-layer ~110 กม.) แสดงระยะตก 1-hop, เขตอับสัญญาณ (Skip Zone) และประเมิน **foF2 / FOT / MUF** ตามกลางวัน–กลางคืนและสภาพดวงอาทิตย์ |
-| **Smith Chart, SWR & สายนำสัญญาณ** | จำลองสาย **RG-58, RG-8X, RG-213, LMR-400, สายคู่เปิด 450 Ω** (0–60 ม.) แสดง SWR ทั้งที่ปลายสายอากาศและที่เครื่องส่ง, Return Loss, แบนด์วิดท์ SWR ≤ 2 (รองรับ Dual-band สำหรับ Spider NVIS) |
+| **Smith Chart, SWR หลายย่าน & สายนำสัญญาณ** | จำลองสาย **RG-58, RG-8X, RG-213, LMR-400, สายคู่เปิด 450 Ω** (0–60 ม.), Return Loss, แบนด์วิดท์ SWR ≤ 2 (รองรับ Dual-band สำหรับ Spider NVIS) และ **ตารางสรุป SWR ทุกย่านสมัครเล่น 80–10 ม.** สำหรับสายอากาศหลายย่าน |
 | **พิกัดแกนเฟอร์ไรต์และกำลังส่ง** | แนะนำขนาดแกน **Mix 43** (FT140-43 / FT240-43) และกำลังส่งสำหรับ **SSB vs CW/FT8** (Duty Cycle สูง) ในตารางผลลัพธ์และใบตัดสาย |
-| **Export ข้อมูล (JSON & `.nec`)** | ส่งออกพารามิเตอร์ทั้งหมดเป็น **`.json`** และไฟล์ **`.nec`** (การ์ด NEC2 มาตรฐานสำหรับนำไปจำลองต่อใน **4nec2 / EZNEC**) |
+| **Export / Import & QR Cut Sheet** | ส่งออก/นำเข้า **JSON**, ส่งออก **`.nec`** (4nec2/EZNEC), บันทึกภาพ PNG พร้อมสเปกการ์ด (3D, Pattern+Skywave, SWR) และพิมพ์ใบตัดสาย A4 พร้อม **QR Code ออฟไลน์** สแกนเปิดแบบจำลองบนมือถือได้ทันที |
 | **Dark Mode & Offline PWA** | ปุ่ม **🌙 โหมดมืด** สำหรับใช้งานกลางคืน/ห้องมืดฉายโปรเจกเตอร์ และติดตั้งใช้งานแบบออฟไลน์ได้เต็มรูปแบบ |
 
 <div align="center">
@@ -137,7 +137,7 @@ npm start          # เปิด http://localhost:8080
 รันชุดทดสอบอัตโนมัติ (Node.js 20+ ไม่ต้องลงแพ็กเกจเพิ่มสำหรับ unit test):
 
 ```bash
-npm test           # ทดสอบสูตร โมเดล RF แบบฝึกหัด help และ cache version (54 เทสต์)
+npm test           # ทดสอบสูตร โมเดล RF QR Code แบบฝึกหัด help และ cache version (57 เทสต์)
 npm run e2e        # ทดสอบหน้าเว็บจริงในเบราว์เซอร์ทุกสายอากาศ (ต้องมี playwright)
 ```
 
@@ -227,15 +227,16 @@ index.html           หน้าหลัก (7 ขั้น + Modal ช่ว�
 sw.js                Service Worker สำหรับทำงานออฟไลน์ (PWA)
 src/
   calc.js            สูตรความยาว พิกัด Balun/UnUn และตัวสร้างไฟล์ .nec (Pure JS)
-  rf.js              โมเดล RF: Fresnel 4 พื้นดิน, Pattern, Impedance, Skywave, MUF
-  app.js             ฉาก 3D (three.js), กราฟ SVG, Compare Overlay, Export และ UI
+  rf.js              โมเดล RF: Fresnel 4 พื้นดิน, Pattern, Impedance, Skywave, MUF, Multi-band SWR
+  qr.js              ตัวสร้าง QR Code มาตรฐาน ISO/IEC 18004 (Pure JS ออฟไลน์)
+  app.js             ฉาก 3D (three.js), กราฟ SVG, Compare Overlay, Export/Import และ UI
   help.js            ฐานข้อมูลคำอธิบายปุ่ม ? และคู่มือครู
   exercises.js       แบบฝึกหัดโต้ตอบ 11 ข้อ
   style.css          สไตล์ responsive + Dark Mode + Print Cut Sheet
 vendor/              three.js + OrbitControls (MIT, self-hosted)
 fonts/               IBM Plex Sans Thai & Noto Serif Thai (self-hosted)
 scripts/serve.js     เซิร์ฟเวอร์ทดสอบด้วย Node.js (รองรับ Windows/macOS/Linux)
-test/                Unit tests 54 ข้อ + test/e2e/smoke.js (Playwright)
+test/                Unit tests 57 ข้อ + test/e2e/smoke.js (Playwright)
 ```
 
 ### วิธีเพิ่มสายอากาศชนิดใหม่

@@ -177,6 +177,18 @@ figcaption{display:flex;align-items:center;justify-content:center;gap:2px;font-s
 .mufctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .mufctl select{width:auto;max-width:100%;min-height:2.1rem;padding:4px 10px;font-size:.88rem}
 #mufOut{margin-top:8px;font-size:.92rem}
+.mbbox{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.mbbox h3{margin:0 0 8px}
+.mbgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.mbgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mbitem{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--soft);text-align:left;cursor:pointer;color:var(--ink);font-variant-numeric:tabular-nums}
+.mbitem:hover{border-color:var(--accent)}
+.mbitem .mbh{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--muted)}
+.mbitem .mbv{font-size:1.05rem;font-weight:600}
+.mbitem .mbs{font-size:.76rem;font-weight:600}
+.mbitem.good{background:var(--accent-soft);border-color:transparent}.mbitem.good .mbs{color:var(--accent-ink)}
+.mbitem.atu{background:var(--warn-bg);border-color:transparent}.mbitem.atu .mbs{color:var(--warn-ink)}
+.mbitem.hard .mbs{color:var(--muted)}
 .feedgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:14px}
 @media(max-width:720px){.feedgrid{grid-template-columns:1fr}}
 .feedgrid .field{margin-bottom:8px}
@@ -244,10 +256,13 @@ body.touring{padding-bottom:260px}
 @media print{
   body{background:#fff;padding:0}.wrap,dialog,footer,.tour{display:none!important}
   #cutsheet{display:block!important;font-family:var(--sans);color:#111;padding:6mm 8mm}
-  #cutsheet .cs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;border-bottom:2px solid #0F7B8A;padding-bottom:3mm;margin-bottom:4mm}
+  #cutsheet .cs-head{display:flex;justify-content:space-between;align-items:center;gap:6mm;border-bottom:2px solid #0F7B8A;padding-bottom:3mm;margin-bottom:4mm}
   #cutsheet .cs-brand{font-size:8.5pt;font-weight:700;letter-spacing:.08em;color:#0F7B8A}
-  #cutsheet h1{font-family:var(--serif);font-weight:400;font-size:19pt;margin:1mm 0 0;color:#111}
-  #cutsheet .cs-meta{text-align:right;font-size:9pt;color:#444;line-height:1.45}
+  #cutsheet h1{font-family:var(--serif);font-weight:400;font-size:18.5pt;margin:1mm 0 0;color:#111}
+  #cutsheet .cs-right{display:flex;align-items:center;gap:3.5mm;flex:none}
+  #cutsheet .cs-meta{text-align:right;font-size:8.6pt;color:#444;line-height:1.45}
+  #cutsheet .cs-qr{display:flex;flex-direction:column;align-items:center;border:1px solid #C5D0DC;border-radius:2mm;padding:1.2mm;background:#fff}
+  #cutsheet .cs-qr span{font-size:6.8pt;color:#555;margin-top:.5mm}
   #cutsheet .cs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm;margin-bottom:4mm}
   #cutsheet .cs-stat{border:1px solid #C5D0DC;border-radius:2mm;padding:2mm 2.5mm;background:#F7FAFD}
   #cutsheet .cs-stat span{display:block;font-size:8pt;color:#555}

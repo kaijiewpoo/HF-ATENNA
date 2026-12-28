@@ -109,3 +109,16 @@ test("mufEstimate reflects daytime DX and penetrates nighttime high-angle 20m",(
   assert.strictEqual(RF.mufEstimate(14.2,25,"day","med").status,"reflect");
   assert.strictEqual(RF.mufEstimate(14.2,80,"night","med").status,"penetrate");
 });
+test("multibandSwr evaluates all 8 HF bands realistically for EFHW, OCF, and Random Wire",()=>{
+  const efhw=RF.multibandSwr({type:"efhw",f:7.1,k:1,H:10,z0:50},calc({type:"efhw",f:7.1,k:1,H:10}).L);
+  assert.strictEqual(efhw.length,8);
+  assert.strictEqual(efhw.find(b=>b.f===7.1).status,"good");
+  assert.strictEqual(efhw.find(b=>b.f===14.2).status,"good");
+  assert.strictEqual(efhw.find(b=>b.f===21.2).status,"good");
+  const ocf=RF.multibandSwr({type:"ocfdipole",f:7.1,k:1,H:10,z0:50},calc({type:"ocfdipole",f:7.1,k:1,H:10}).L);
+  assert.strictEqual(ocf.find(b=>b.f===7.1).status,"good");
+  assert.strictEqual(ocf.find(b=>b.f===14.2).status,"good");
+  assert.ok(ocf.find(b=>b.f===21.2).swr>2.5,"OCF 3rd harmonic should have higher SWR than even harmonics");
+  const rw=RF.multibandSwr({type:"randomwire",f:7.1,k:1,H:10,rwL:16.2,z0:50},16.2);
+  assert.ok(rw.every(b=>Number.isFinite(b.swr)&&b.swr>=1));
+});

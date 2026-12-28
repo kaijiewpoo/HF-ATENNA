@@ -432,8 +432,59 @@ $("spinBtn").addEventListener("click",()=>setSpin(!controls.autoRotate));
 controls.addEventListener("start",()=>{if(controls.autoRotate)setSpin(false);});
 $("viewBtn").addEventListener("click",()=>{camera.position.copy(controls.target).addScaledVector(V(1,.55,1.35).normalize(),E*2.2);controls.update();});
 const APP_URL="https://kaijiewpoo.github.io/HF-ATENNA/",APP_REPO="https://github.com/kaijiewpoo/HF-ATENNA",APP_VER="1.0.0";
+const DEF_S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10,whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",ground:"avg",nvisRef:false,efhwChoke:true,ionoH:280,loopD:1.0,loopTube:22,mufTime:"day",mufSolar:"med"};
 const shareUrl=()=>{writeHash();return location.protocol==="http:"||location.protocol==="https:"?(location.hostname==="localhost"||location.hostname==="127.0.0.1"?APP_URL+location.hash:location.href):APP_URL+location.hash;};
+function compactShareUrl(){
+  const p=new URLSearchParams();p.set("t",S.type);p.set("f",S.f);
+  for(const [k,v] of Object.entries(HK)){
+    if(k==="t"||k==="f")continue;
+    if(S[v]!==DEF_S[v])p.set(k,typeof S[v]==="boolean"?(S[v]?"1":"0"):S[v]);
+  }
+  return APP_URL+"#"+p.toString();
+}
 const fmtNow=()=>new Date().toLocaleString("th-TH",{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+function svgToImg(svgEl,w,h){
+  const cs=getComputedStyle(document.documentElement);
+  const vars=["--accent","--accent-ink","--accent-soft","--ink","--muted","--line","--brass","--bg","--bg2","--soft"];
+  let markup=svgEl.outerHTML;
+  if(!/xmlns=/.test(markup))markup=markup.replace("<svg","<svg xmlns=\"http://www.w3.org/2000/svg\"");
+  for(const v of vars){const val=cs.getPropertyValue(v).trim();if(val)markup=markup.split(`var(${v})`).join(val);}
+  markup=markup.replace(/<svg\b([^>]*)>/,`<svg$1 width="${w}" height="${h}">`);
+  const blob=new Blob([markup],{type:"image/svg+xml;charset=utf-8"}),url=URL.createObjectURL(blob);
+  return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{URL.revokeObjectURL(url);res(im);};im.onerror=e=>{URL.revokeObjectURL(url);rej(e);};im.src=url;});
+}
+function applyImportedState(raw){
+  const src=raw&&typeof raw==="object"?(raw.state&&typeof raw.state==="object"?raw.state:raw):null;
+  if(!src||!TYPES[src.type])return false;
+  const num=(v,lo,hi,def)=>{const n=Number(v);return Number.isFinite(n)&&n>=lo&&n<=hi?n:def;};
+  const next={...DEF_S,type:src.type};
+  next.f=num(src.f,1,60,DEF_S.f);
+  next.k=[1,0.97].includes(Number(src.k))?Number(src.k):1;
+  next.H=num(src.H,1.5,30,DEF_S.H);
+  next.z0=[50,75,450].includes(Number(src.z0))?Number(src.z0):50;
+  if(AntennaRF.GROUNDS[src.ground])next.ground=src.ground;
+  if(["","rg58","rg8x","rg213","lmr400","ladder"].includes(src.cable))next.cable=src.cable;
+  next.len=num(src.len,0,60,DEF_S.len);
+  next.whipL=num(src.whipL,1,6,DEF_S.whipL);
+  next.whipRg=num(src.whipRg,2,30,DEF_S.whipRg);
+  next.whipQc=num(src.whipQc,50,400,DEF_S.whipQc);
+  next.n=Math.round(num(src.n,2,10,DEF_S.n));
+  next.fd=num(src.fd,1,30,DEF_S.fd);
+  next.rwL=num(src.rwL,2,100,DEF_S.rwL);
+  next.hVert=num(src.hVert,1,30,DEF_S.hVert);
+  if(["1/4","3/4"].includes(src.invLMode))next.invLMode=src.invLMode;
+  next.f2=num(src.f2,1,30,DEF_S.f2);
+  if(["both","1","2"].includes(src.spiderBand))next.spiderBand=src.spiderBand;
+  next.nvisRef=Boolean(src.nvisRef);
+  next.efhwChoke=src.efhwChoke!==false;
+  if([110,250,280].includes(Number(src.ionoH)))next.ionoH=Number(src.ionoH);
+  next.loopD=num(src.loopD,0.6,3.0,DEF_S.loopD);
+  if([12,22,28].includes(Number(src.loopTube)))next.loopTube=Number(src.loopTube);
+  if(["day","night"].includes(src.mufTime))next.mufTime=src.mufTime;
+  if(["low","med","high"].includes(src.mufSolar))next.mufSolar=src.mufSolar;
+  Object.assign(S,next);
+  sweepPct=0;$("sw").value=0;syncControls();update();return true;
+}
 $("shotBtn").addEventListener("click",()=>{
   renderer.render(scene,camera);
   const R=AntennaCalc.calc(S),o0=inOf(MD.f0||S.f),gInfo=AntennaRF.groundOf(S.ground);
@@ -697,7 +748,81 @@ function renderSwr(){
   if(hasLine)s+=`<circle cx="${xs}" cy="${Y(AntennaRF.swrOf(o.g))}" r="4.5" fill="var(--ink)" stroke="#fff" stroke-width="1.5"/>`;
   s+=`<g font-size="${fz(13)}" fill="var(--ink)"><line x1="${l+w*.3}" y1="${t+8}" x2="${l+w*.3+22}" y2="${t+8}" stroke="var(--accent)" stroke-width="2.4"/><text x="${l+w*.3+28}" y="${t+12}">ที่สายอากาศ</text>${hasLine?`<line x1="${l+w*.3+124}" y1="${t+8}" x2="${l+w*.3+146}" y2="${t+8}" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="5 3"/><text x="${l+w*.3+152}" y="${t+12}">ที่เครื่องส่ง</text>`:""}</g>`;
   $("swrChart").innerHTML=s;
+  renderMultiband();
 }
+const MB_TYPES=["ocfdipole","efhw","randomwire","doublet","longwire","spidernvis"];
+function renderMultiband(){
+  const box=$("mbBox"),grid=$("mbGrid");if(!box||!grid)return;
+  if(!MB_TYPES.includes(S.type)){box.hidden=true;return;}
+  box.hidden=false;
+  const R=AntennaCalc.calc(S),rows=AntennaRF.multibandSwr(S,R.L);
+  grid.innerHTML=rows.map(r=>{
+    const lab=r.status==="good"?"✓ ดีเยี่ยม (≤2)":r.status==="atu"?"~ ใช้ ATU (2–5)":"✕ จูนยาก (>5)";
+    const swrTxt=r.swr>20?">20":r.swr.toFixed(1)+":1";
+    return `<button type="button" class="mbitem ${r.status}" data-mbf="${r.f}" title="คลิกเพื่อสลับไปที่ ${r.f} MHz"><span class="mbh"><span>${r.band}</span><span>${r.f} MHz</span></span><span class="mbv">SWR ${swrTxt}</span><span class="mbs">${lab}</span></button>`;
+  }).join("");
+}
+$("mbGrid").addEventListener("click",e=>{
+  const b=e.target.closest(".mbitem[data-mbf]");if(!b)return;
+  S.f=parseFloat(b.dataset.mbf);$("f").value=S.f;syncControls();update();
+});
+$("savePatPng").addEventListener("click",async()=>{
+  try{
+    const R=AntennaCalc.calc(S),gInfo=AntennaRF.groundOf(S.ground);
+    const sw=AntennaRF.skywave(A.takeoff,A.loElev,A.hiElev,S.ionoH||280,(S.type==="vert"||S.type==="whip")?50:35);
+    const [imEl,imAz,imSky]=await Promise.all([svgToImg($("polEl"),600,350),svgToImg($("polAz"),480,480),svgToImg($("skyChart"),1320,474)]);
+    const W=1400,Ht=1020,out=document.createElement("canvas");out.width=W;out.height=Ht;
+    const ctx=out.getContext("2d"),dark=PREF.theme==="dark",bg=dark?"#0E1520":"#F5F8FB",card=dark?"#152030":"#FFFFFF",ink=dark?"#E6EEF7":"#172230",muted=dark?"#95A6BA":"#4C5A6B",acc=dark?"#28B5C7":"#0F7B8A",line=dark?"#27374C":"#D5DDE6";
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,Ht);
+    const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();ctx.stroke();};
+    /* header */
+    ctx.fillStyle=card;ctx.strokeStyle=line;ctx.lineWidth=1.5;rr(24,20,W-48,92,14);
+    ctx.fillStyle=acc;ctx.fillRect(24,34,6,64);
+    ctx.font=`700 15px "IBM Plex Sans Thai",sans-serif`;ctx.fillText(`HF ANTENNA ATELIER · v${APP_VER} · รายงานรูปแบบการแผ่คลื่นและ Skywave`,46,50);
+    ctx.fillStyle=ink;ctx.font=`600 28px "IBM Plex Sans Thai",sans-serif`;ctx.fillText(`${TYPES[S.type]} @ ${S.f} MHz  ·  มุมยก ${A.takeoff}°  ·  เกน ${A.gain.toFixed(1)} dBi`,46,88);
+    ctx.textAlign="right";ctx.fillStyle=muted;ctx.font=`500 15px "IBM Plex Sans Thai",sans-serif`;
+    ctx.fillText(`พื้นดิน: ${gInfo.name.split(" ")[0]} · สูง ${S.type==="invertedl"?R.hv.toFixed(1):S.H} ม. · ${fmtNow()}`,W-42,56);
+    ctx.fillStyle=acc;ctx.font=`600 15px "IBM Plex Sans Thai",sans-serif`;ctx.fillText("kaijiewpoo.github.io/HF-ATENNA",W-42,84);ctx.textAlign="left";
+    /* polar panel */
+    ctx.fillStyle=card;ctx.strokeStyle=line;rr(24,128,W-48,404,14);
+    ctx.fillStyle=ink;ctx.font=`600 17px "IBM Plex Sans Thai",sans-serif`;
+    ctx.fillText("ภาพตัดแนวตั้ง (Elevation / มุมยก)",52,162);ctx.fillText("ภาพตัดแนวนอน (Azimuth / ทิศทาง)",780,162);
+    ctx.drawImage(imEl,48,176,620,340);ctx.drawImage(imAz,780,170,350,350);
+    if(CMP){ctx.fillStyle=dark?"#E0A955":"#C28A3E";ctx.font=`600 14px "IBM Plex Sans Thai",sans-serif`;ctx.fillText(`เส้นประสีทอง: ${CMP.label} (มุมยก ${CMP.takeoff}°, เกน ${CMP.gain.toFixed(1)} dBi)`,52,520);}
+    /* skywave panel */
+    ctx.fillStyle=card;ctx.strokeStyle=line;rr(24,548,W-48,404,14);
+    ctx.fillStyle=ink;ctx.font=`600 17px "IBM Plex Sans Thai",sans-serif`;
+    ctx.fillText(`2D Skywave & Skip Zone (ชั้น ${sw.hI>=200?"F":"E"} ≈ ${sw.hI} กม.) · ระยะตกหลัก ${sw.mainKm<15?"NVIS":Math.round(sw.mainKm).toLocaleString("en-US")+" กม."} · Skip Zone: ${sw.skipKm<=20?"ไม่มี (NVIS)":Math.round(sw.skipKm).toLocaleString("en-US")+" กม."}`,52,580);
+    ctx.drawImage(imSky,48,596,W-96,336);
+    /* footer */
+    ctx.fillStyle=muted;ctx.font=`500 14px "IBM Plex Sans Thai",sans-serif`;
+    ctx.fillText(`สร้างโดย HF Antenna Atelier v${APP_VER} (${APP_URL}) · ฟรี ทำงานออฟไลน์ได้ · เพื่อการเรียนรู้และตั้งค่าเริ่มต้น`,28,Ht-24);
+    const a=document.createElement("a");a.download=`hf-antenna-pattern-${S.type}-${S.f}MHz.png`;a.href=out.toDataURL("image/png");document.body.appendChild(a);a.click();a.remove();
+  }catch(_){}
+});
+$("saveSwrPng").addEventListener("click",async()=>{
+  try{
+    const R=AntennaCalc.calc(S),o0=inOf(MD.f0||S.f),swrA=AntennaRF.swrOf(o0.gL),swrT=AntennaRF.swrOf(o0.g);
+    const imSwr=await svgToImg($("swrChart"),1200,468);
+    const W=1280,Ht=700,out=document.createElement("canvas");out.width=W;out.height=Ht;
+    const ctx=out.getContext("2d"),dark=PREF.theme==="dark",bg=dark?"#0E1520":"#F5F8FB",card=dark?"#152030":"#FFFFFF",ink=dark?"#E6EEF7":"#172230",muted=dark?"#95A6BA":"#4C5A6B",acc=dark?"#28B5C7":"#0F7B8A",line=dark?"#27374C":"#D5DDE6";
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,Ht);
+    const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();ctx.stroke();};
+    ctx.fillStyle=card;ctx.strokeStyle=line;ctx.lineWidth=1.5;rr(24,20,W-48,96,14);
+    ctx.fillStyle=acc;ctx.fillRect(24,34,6,68);
+    ctx.font=`700 15px "IBM Plex Sans Thai",sans-serif`;ctx.fillText(`HF ANTENNA ATELIER · v${APP_VER} · รายงานกราฟ SWR และสายนำสัญญาณ`,46,50);
+    ctx.fillStyle=ink;ctx.font=`600 26px "IBM Plex Sans Thai",sans-serif`;ctx.fillText(`${TYPES[S.type]} @ ${S.f} MHz  ·  SWR ${swrA>20?">20":swrA.toFixed(2)}:1 (ที่เครื่องส่ง ${swrT>20?">20":swrT.toFixed(2)}:1)`,46,88);
+    ctx.textAlign="right";ctx.fillStyle=muted;ctx.font=`500 14px "IBM Plex Sans Thai",sans-serif`;
+    ctx.fillText(`สายนำสัญญาณ: ${S.cable?AntennaRF.CABLES[S.cable].name+" "+S.len+" ม.":"ไม่คิดสาย"} · สูญเสีย ${o0.loss.toFixed(2)} dB`,W-42,56);
+    ctx.fillStyle=acc;ctx.font=`600 15px "IBM Plex Sans Thai",sans-serif`;ctx.fillText("kaijiewpoo.github.io/HF-ATENNA",W-42,86);ctx.textAlign="left";
+    ctx.fillStyle=card;ctx.strokeStyle=line;rr(24,132,W-48,504,14);
+    ctx.drawImage(imSwr,44,146,W-88,450);
+    ctx.fillStyle=muted;ctx.font=`500 14px "IBM Plex Sans Thai",sans-serif`;
+    ctx.fillText(`อิมพีแดนซ์: ${R.z}  ·  อุปกรณ์: ${R.bal}  ·  ${R.power.summary}`,48,622);
+    ctx.fillText(`สร้างโดย HF Antenna Atelier v${APP_VER} (${APP_URL}) · ${fmtNow()}`,28,Ht-24);
+    const a=document.createElement("a");a.download=`hf-antenna-swr-${S.type}-${S.f}MHz.png`;a.href=out.toDataURL("image/png");document.body.appendChild(a);a.click();a.remove();
+  }catch(_){}
+});
 
 /* ---------- exercises, share link, printable cut sheet ---------- */
 const exCtx=()=>{const R=AntennaCalc.calc(S),o=inOf(S.f);return {S,A,R,MD,loss:o.loss};};
@@ -743,17 +868,33 @@ $("exportNec").addEventListener("click",()=>{
   const R=AntennaCalc.calc(S),nec=AntennaCalc.buildNec(S,R);
   downloadFile(`hf-antenna-${S.type}-${S.f}MHz.nec`,nec,"text/plain;charset=utf-8");
 });
+$("importJson").addEventListener("click",()=>$("importJsonFile").click());
+$("importJsonFile").addEventListener("change",e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const b=$("importJson");
+    try{
+      const data=JSON.parse(String(reader.result||""));
+      if(applyImportedState(data)){b.textContent="นำเข้าแล้ว ✓";setTimeout(()=>b.textContent="Import JSON",1800);}
+      else{b.textContent="ไฟล์ไม่ถูกต้อง";setTimeout(()=>b.textContent="Import JSON",2000);}
+    }catch(_){b.textContent="อ่าน JSON ไม่ได้";setTimeout(()=>b.textContent="Import JSON",2000);}
+    e.target.value="";
+  };
+  reader.readAsText(file);
+});
 $("share").addEventListener("click",()=>{const b=$("share"),done=()=>{b.textContent="คัดลอกลิงก์แล้ว";setTimeout(()=>b.textContent="แชร์ลิงก์",1500);};
   writeHash();try{navigator.clipboard.writeText(location.href).then(done,()=>{b.textContent=location.href;});}catch(_){b.textContent=location.href;}});
 $("printSheet").addEventListener("click",()=>{
   const R=AntennaCalc.calc(S),o0=inOf(MD.f0||S.f),gInfo=AntennaRF.groundOf(S.ground);
   const sw=AntennaRF.skywave(A.takeoff,A.loElev,A.hiElev,S.ionoH||280,(S.type==="vert"||S.type==="whip")?50:35);
-  const swrA=AntennaRF.swrOf(o0.gL),link=shareUrl();
+  const swrA=AntennaRF.swrOf(o0.gL),link=compactShareUrl();
+  const qrHtml=typeof QR!=="undefined"?`<div class="cs-qr">${QR.qrSvg(link,84)}<span>สแกนเปิดแบบจำลอง 3D</span></div>`:"";
   const rows=R.rows.map(r=>r[2]?`<tr><td>${r[0]}</td><td colspan="2"><b>${r[1].toFixed(r[2]==="%"||r[2]==="°"||r[2]==="V"?0:1)} ${r[2]}</b></td></tr>`:`<tr${/\+5%/.test(r[0])?' class="ckey"':""}><td>${r[0]}</td><td><b>${n2(r[1])} ม.</b> (${Math.round(r[1]*100)} ซม.)</td><td>${n2(ft(r[1]))} ฟุต</td></tr>`).join("");
   $("cutsheet").innerHTML=`
   <div class="cs-head">
     <div><div class="cs-brand">HF ANTENNA ATELIER · v${APP_VER} · ใบตัดสายและข้อมูลทางเทคนิค (FIELD CUT SHEET)</div><h1>${TYPES[S.type]} @ ${S.f} MHz</h1></div>
-    <div class="cs-meta">วันที่พิมพ์: ${fmtNow()}<br><b>${APP_URL}</b></div>
+    <div class="cs-right"><div class="cs-meta">วันที่พิมพ์: ${fmtNow()}<br><b>${APP_URL}</b></div>${qrHtml}</div>
   </div>
   <div class="cs-grid">
     <div class="cs-stat"><span>ความถี่ / ความยาวคลื่น</span><b>${S.f} MHz · λ = ${n2(R.lam)} ม.</b></div>

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#EDF2F7">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="src/style.css?v=7">
+<link rel="stylesheet" href="src/style.css?v=8">
 </head>
 <body>
 <div class="wrap">
@@ -40,7 +40,7 @@
   <section class="card" id="s5" data-step="5">
     <div class="s5head">
       <h2><span class="num">5</span>ทิศทางการแผ่คลื่น<button type="button" class="ib" data-help="pattern" aria-label="อธิบายเพิ่มเติม">?</button></h2>
-      <div class="cmprow"><button type="button" class="chip" id="cmpSnap">📌 ล็อกเทียบ</button><button type="button" class="chip" id="cmpClear" hidden>✕ ล้าง</button></div>
+      <div class="cmprow"><button type="button" class="chip" id="cmpSnap">📌 ล็อกเทียบ</button><button type="button" class="chip" id="cmpClear" hidden>✕ ล้าง</button><button type="button" class="chip" id="savePatPng">📷 บันทึกภาพ</button></div>
     </div>
     <div class="cmpbar" id="cmpBar" hidden></div>
     <div class="stats" id="patMeta"></div>
@@ -71,7 +71,10 @@
     </div>
   </section>
   <section class="card" id="s6" data-step="6">
-    <h2><span class="num">6</span>ป้อนสัญญาณและตรวจ SWR<button type="button" class="ib" data-help="swrchart" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+    <div class="s5head">
+      <h2><span class="num">6</span>ป้อนสัญญาณและตรวจ SWR<button type="button" class="ib" data-help="swrchart" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+      <div class="cmprow"><button type="button" class="chip" id="saveSwrPng">📷 บันทึกกราฟ SWR</button></div>
+    </div>
     <div class="feedgrid">
       <div>
         <h3>ต่อเข้ากับวิทยุอย่างไร</h3>
@@ -89,6 +92,10 @@
     </div>
     <svg id="swrChart" viewBox="0 0 640 250" role="img" aria-label="กราฟ SWR เทียบความถี่"></svg>
     <p class="note">อ่านกราฟ: แถบสีเขียวคือช่วงความถี่ที่ใช้งานได้ (SWR ≤ 2) เส้นทึบคือที่ปลายสายอากาศ เส้นประคือที่เครื่องส่งเห็นผ่านสายนำสัญญาณ ค่าจริงต้องวัดด้วย SWR meter หรือ NanoVNA</p>
+    <div class="mbbox" id="mbBox" hidden>
+      <h3>สรุป SWR ทุกย่านสมัครเล่น (80–10 ม.)</h3>
+      <div class="mbgrid" id="mbGrid"></div>
+    </div>
   </section>
   <section class="card adv" id="sSmith">
     <h2><span class="num alt">+</span>Smith chart<span class="tag">ขั้นสูง</span><button type="button" class="ib" data-help="smith" aria-label="อธิบายเพิ่มเติม">?</button></h2>
@@ -156,7 +163,7 @@
       <div class="big" id="main"></div>
       <div class="bigsub" id="mainFt"></div>
       <table><thead><tr><th>ส่วนประกอบ</th><th>เมตร</th><th>ฟุต</th></tr></thead><tbody id="rows"></tbody></table>
-      <div class="btnrow"><button type="button" class="btn" id="printSheet">พิมพ์ใบตัดสาย</button><button type="button" class="btn ghost" id="copy">คัดลอกผล</button><button type="button" class="btn ghost" id="share">แชร์ลิงก์</button><button type="button" class="btn ghost" id="exportJson">Export JSON</button><button type="button" class="btn ghost" id="exportNec">Export .nec</button></div>
+      <div class="btnrow"><button type="button" class="btn" id="printSheet">พิมพ์ใบตัดสาย</button><button type="button" class="btn ghost" id="copy">คัดลอกผล</button><button type="button" class="btn ghost" id="share">แชร์ลิงก์</button><button type="button" class="btn ghost" id="exportJson">Export JSON</button><button type="button" class="btn ghost" id="importJson">Import JSON</button><button type="button" class="btn ghost" id="exportNec">Export .nec</button><input type="file" id="importJsonFile" accept=".json,application/json" hidden></div>
     </section>
   </div>
 </div>
@@ -174,13 +181,14 @@
   <div class="hbody" id="helpBody"></div>
   <div class="hrel" id="helpRel" hidden></div>
 </dialog>
-<script src="vendor/three.min.js?v=7"></script>
-<script src="vendor/OrbitControls.js?v=7"></script>
-<script src="src/calc.js?v=7"></script>
-<script src="src/rf.js?v=7"></script>
-<script src="src/help.js?v=7"></script>
-<script src="src/exercises.js?v=7"></script>
-<script src="src/app.js?v=7"></script>
+<script src="vendor/three.min.js?v=8"></script>
+<script src="vendor/OrbitControls.js?v=8"></script>
+<script src="src/calc.js?v=8"></script>
+<script src="src/rf.js?v=8"></script>
+<script src="src/qr.js?v=8"></script>
+<script src="src/help.js?v=8"></script>
+<script src="src/exercises.js?v=8"></script>
+<script src="src/app.js?v=8"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
