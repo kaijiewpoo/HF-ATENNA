@@ -243,12 +243,25 @@ body.touring{padding-bottom:260px}
 #cutsheet{display:none}
 @media print{
   body{background:#fff;padding:0}.wrap,dialog,footer,.tour{display:none!important}
-  #cutsheet{display:block!important;font-family:var(--sans);color:#000;padding:8mm}
-  #cutsheet h1{font-family:var(--serif);font-weight:400;font-size:20pt;margin:0 0 4mm}
-  #cutsheet table{width:100%;border-collapse:collapse;margin:4mm 0}
-  #cutsheet td,#cutsheet th{border:1px solid #888;padding:2mm 3mm;text-align:left;font-size:11pt;color:#000}
-  #cutsheet ol,#cutsheet ul{font-size:11pt;line-height:1.5}
-  #cutsheet .box{border:1px solid #888;padding:3mm;margin-top:4mm;font-size:10pt}
+  #cutsheet{display:block!important;font-family:var(--sans);color:#111;padding:6mm 8mm}
+  #cutsheet .cs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;border-bottom:2px solid #0F7B8A;padding-bottom:3mm;margin-bottom:4mm}
+  #cutsheet .cs-brand{font-size:8.5pt;font-weight:700;letter-spacing:.08em;color:#0F7B8A}
+  #cutsheet h1{font-family:var(--serif);font-weight:400;font-size:19pt;margin:1mm 0 0;color:#111}
+  #cutsheet .cs-meta{text-align:right;font-size:9pt;color:#444;line-height:1.45}
+  #cutsheet .cs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm;margin-bottom:4mm}
+  #cutsheet .cs-stat{border:1px solid #C5D0DC;border-radius:2mm;padding:2mm 2.5mm;background:#F7FAFD}
+  #cutsheet .cs-stat span{display:block;font-size:8pt;color:#555}
+  #cutsheet .cs-stat b{font-size:9.8pt;color:#111}
+  #cutsheet table{width:100%;border-collapse:collapse;margin:3mm 0 4mm}
+  #cutsheet td,#cutsheet th{border:1px solid #B8C4D0;padding:1.8mm 3mm;text-align:left;font-size:10.5pt;color:#111}
+  #cutsheet th{background:#EEF4F8;font-weight:600}
+  #cutsheet tr.ckey td{background:#E3F4F6}
+  #cutsheet .cs-spec{border:1px solid #C5D0DC;border-left:3.5px solid #0F7B8A;padding:2.5mm 3.5mm;margin:3mm 0 4mm;font-size:10pt;line-height:1.55;background:#FAFCFE}
+  #cutsheet h3{font-size:11pt;margin:3mm 0 1.5mm;color:#0F7B8A}
+  #cutsheet ol,#cutsheet ul{font-size:10pt;line-height:1.5;margin:0 0 3mm;padding-left:5.5mm}
+  #cutsheet .box{border:1px solid #D4A153;background:#FFF9EE;padding:2.5mm 3.5mm;margin-top:3mm;font-size:9.2pt;line-height:1.45}
+  #cutsheet .cs-foot{margin-top:5mm;padding-top:2.5mm;border-top:1px solid #C5D0DC;font-size:8.5pt;color:#444;line-height:1.45}
+  #cutsheet .cs-link{font-size:7.6pt;color:#666;word-break:break-all;margin-top:1mm}
 }
 .warn.hintbox::before{content:none}
 @media(max-width:640px){.tlab{min-width:0;width:100%}}

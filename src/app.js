@@ -431,18 +431,59 @@ setSpin(!reduce);
 $("spinBtn").addEventListener("click",()=>setSpin(!controls.autoRotate));
 controls.addEventListener("start",()=>{if(controls.autoRotate)setSpin(false);});
 $("viewBtn").addEventListener("click",()=>{camera.position.copy(controls.target).addScaledVector(V(1,.55,1.35).normalize(),E*2.2);controls.update();});
+const APP_URL="https://kaijiewpoo.github.io/HF-ATENNA/",APP_REPO="https://github.com/kaijiewpoo/HF-ATENNA",APP_VER="1.0.0";
+const shareUrl=()=>{writeHash();return location.protocol==="http:"||location.protocol==="https:"?(location.hostname==="localhost"||location.hostname==="127.0.0.1"?APP_URL+location.hash:location.href):APP_URL+location.hash;};
+const fmtNow=()=>new Date().toLocaleString("th-TH",{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
 $("shotBtn").addEventListener("click",()=>{
   renderer.render(scene,camera);
-  const out=document.createElement("canvas");out.width=cv.width;out.height=cv.height;
-  const ctx=out.getContext("2d"),dark=PREF.theme==="dark";
-  const gr=ctx.createRadialGradient(out.width*.5,out.height*.25,10,out.width*.5,out.height*.5,out.width*.8);
+  const R=AntennaCalc.calc(S),o0=inOf(MD.f0||S.f),gInfo=AntennaRF.groundOf(S.ground);
+  const sw=AntennaRF.skywave(A.takeoff,A.loElev,A.hiElev,S.ionoH||280,(S.type==="vert"||S.type==="whip")?50:35);
+  const out=document.createElement("canvas");out.width=Math.max(cv.width,1200);out.height=Math.max(cv.height,760);
+  const ctx=out.getContext("2d"),dark=PREF.theme==="dark",W=out.width,Ht=out.height;
+  const gr=ctx.createRadialGradient(W*.5,Ht*.25,10,W*.5,Ht*.5,W*.8);
   if(dark){gr.addColorStop(0,"#1E2D42");gr.addColorStop(.55,"#142031");gr.addColorStop(1,"#0C1420");}
   else{gr.addColorStop(0,"#FFFFFF");gr.addColorStop(.55,"#EAF1F8");gr.addColorStop(1,"#D9E5F0");}
-  ctx.fillStyle=gr;ctx.fillRect(0,0,out.width,out.height);
-  ctx.drawImage(cv,0,0);
-  const pad=Math.round(out.width*0.02),fs=Math.max(18,Math.round(out.width*0.022));
-  ctx.font=`600 ${fs}px sans-serif`;ctx.fillStyle=dark?"#E6EEF7":"#172230";
-  ctx.fillText(`HF Antenna Atelier · ${TYPES[S.type]} @ ${S.f} MHz`,pad,out.height-pad);
+  ctx.fillStyle=gr;ctx.fillRect(0,0,W,Ht);
+  /* fit 3D render preserving aspect */
+  const scale=Math.min(W/cv.width,Ht/cv.height),dw=cv.width*scale,dh=cv.height*scale;
+  ctx.drawImage(cv,(W-dw)/2,(Ht-dh)/2,dw,dh);
+  const pad=Math.round(W*0.022),ink=dark?"#E6EEF7":"#172230",muted=dark?"#95A6BA":"#4C5A6B",acc=dark?"#28B5C7":"#0F7B8A";
+  const cardBg=dark?"rgba(15,24,38,0.84)":"rgba(255,255,255,0.88)",lineCol=dark?"rgba(149,166,186,0.28)":"rgba(23,34,48,0.14)";
+  const rrect=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();ctx.stroke();};
+  /* top-left branded badge */
+  const bw=Math.round(W*0.44),bh=Math.round(Ht*0.135);
+  ctx.fillStyle=cardBg;ctx.strokeStyle=lineCol;ctx.lineWidth=1.5;rrect(pad,pad,bw,bh,14);
+  ctx.fillStyle=acc;ctx.fillRect(pad,pad+14,5,bh-28);
+  ctx.fillStyle=acc;ctx.font=`700 ${Math.round(Ht*0.017)}px "IBM Plex Sans Thai",sans-serif`;
+  ctx.fillText(`HF ANTENNA ATELIER · v${APP_VER}`,pad+18,pad+Math.round(bh*0.30));
+  ctx.fillStyle=ink;ctx.font=`600 ${Math.round(Ht*0.030)}px "IBM Plex Sans Thai",sans-serif`;
+  ctx.fillText(`${TYPES[S.type]} @ ${S.f} MHz`,pad+18,pad+Math.round(bh*0.64));
+  ctx.fillStyle=muted;ctx.font=`400 ${Math.round(Ht*0.017)}px "IBM Plex Sans Thai",sans-serif`;
+  ctx.fillText(`λ = ${n2(R.lam)} ม. · สูง ${S.type==="invertedl"?R.hv.toFixed(1):S.H} ม. · ${gInfo.name.split(" ")[0]} · ${fmtNow()}`,pad+18,pad+Math.round(bh*0.88));
+  /* bottom engineering spec bar + web app attribution */
+  const fh=Math.round(Ht*0.095),fy=Ht-fh-pad;
+  ctx.fillStyle=cardBg;ctx.strokeStyle=lineCol;rrect(pad,fy,W-pad*2,fh,14);
+  const swrVal=AntennaRF.swrOf(o0.gL);
+  const specs=[
+    [R.name,`${n2(R.L)} ม. (${n2(ft(R.L))} ฟุต)`],
+    ["มุมยก / เกน",`${A.takeoff}° · ${A.gain.toFixed(1)} dBi`],
+    ["SWR (สายอากาศ)",swrVal>20?">20":swrVal.toFixed(2)+":1"],
+    ["Skywave 1-hop",sw.mainKm<15?"NVIS (0–300 กม.)":`${Math.round(sw.mainKm).toLocaleString("en-US")} กม.`]
+  ];
+  const colW=(W-pad*2)*0.68/specs.length;
+  specs.forEach(([k,v],i)=>{
+    const sx=pad+18+i*colW;
+    ctx.fillStyle=muted;ctx.font=`500 ${Math.round(Ht*0.015)}px "IBM Plex Sans Thai",sans-serif`;ctx.fillText(k,sx,fy+Math.round(fh*0.36));
+    ctx.fillStyle=ink;ctx.font=`600 ${Math.round(Ht*0.021)}px "IBM Plex Sans Thai",sans-serif`;ctx.fillText(v,sx,fy+Math.round(fh*0.74));
+  });
+  ctx.textAlign="right";
+  ctx.fillStyle=acc;ctx.font=`600 ${Math.round(Ht*0.017)}px "IBM Plex Sans Thai",sans-serif`;
+  ctx.fillText("kaijiewpoo.github.io/HF-ATENNA",W-pad-18,fy+Math.round(fh*0.44));
+  ctx.fillStyle=muted;ctx.font=`400 ${Math.round(Ht*0.014)}px "IBM Plex Sans Thai",sans-serif`;
+  ctx.fillText("Free Offline 3D HF Antenna Designer (MIT)",W-pad-18,fy+Math.round(fh*0.76));
+  ctx.textAlign="left";
+  /* outer frame */
+  ctx.strokeStyle=lineCol;ctx.lineWidth=2;ctx.strokeRect(1,1,W-2,Ht-2);
   const a=document.createElement("a");a.download=`hf-antenna-3d-${S.type}-${S.f}MHz.png`;a.href=out.toDataURL("image/png");
   document.body.appendChild(a);a.click();a.remove();
 });
@@ -453,9 +494,31 @@ $("len").addEventListener("input",e=>{S.len=parseFloat(e.target.value);renderSmi
 $("z0").addEventListener("change",e=>{S.z0=parseFloat(e.target.value);renderSmith();renderSwr();});
 $("h").addEventListener("input",e=>{S.H=parseFloat(e.target.value);updateSoon();});
 $("copy").addEventListener("click",()=>{
-  const R=AntennaCalc.calc(S),t=`${TYPES[S.type]} @ ${S.f} MHz\n`+R.rows.map(r=>r[2]?`${r[0]}: ${n2(r[1])} ${r[2]}`:`${r[0]}: ${n2(r[1])} ม. (${n2(ft(r[1]))} ฟุต)`).join("\n");
-  const b=$("copy");const ok=()=>{b.textContent="คัดลอกแล้ว";setTimeout(()=>b.textContent="คัดลอกผลคำนวณ",1500)};
-  try{navigator.clipboard.writeText(t).then(ok,()=>{});}catch(_){}
+  const R=AntennaCalc.calc(S),o0=inOf(MD.f0||S.f),gInfo=AntennaRF.groundOf(S.ground);
+  const sw=AntennaRF.skywave(A.takeoff,A.loElev,A.hiElev,S.ionoH||280,(S.type==="vert"||S.type==="whip")?50:35);
+  const swrA=AntennaRF.swrOf(o0.gL);
+  const lines=[
+    `━━━ HF Antenna Atelier v${APP_VER} ━━━`,
+    `สายอากาศ : ${TYPES[S.type]} @ ${S.f} MHz (λ = ${n2(R.lam)} ม.)`,
+    `การติดตั้ง : สูง ${S.type==="invertedl"?R.hv.toFixed(1):S.H} ม. · ${S.k===1?"ลวดเปลือย":"ลวดหุ้มฉนวน"} · พื้นดิน: ${gInfo.name}`,
+    ``,
+    `[ขนาดที่ต้องตัด]`,
+    ...R.rows.map(r=>r[2]?`• ${r[0]}: ${r[1].toFixed(r[2]==="%"||r[2]==="°"||r[2]==="V"?0:1)} ${r[2]}`:`• ${r[0]}: ${n2(r[1])} ม. (${n2(ft(r[1]))} ฟุต)`),
+    ``,
+    `[สรุปค่า RF และการต่อใช้งาน]`,
+    `• มุมยก: ${A.takeoff}° | เกนสูงสุด: ${A.gain.toFixed(1)} dBi | ความกว้างลำ: ≈ ${A.bw}°`,
+    `• ระยะ Skywave (1-hop, ชั้น ${sw.hI>=200?"F":"E"}): ${sw.mainKm<15?"NVIS (0–300 กม.)":Math.round(sw.mainKm).toLocaleString("en-US")+" กม."} | Skip Zone: ${sw.skipKm<=20?"ไม่มี (NVIS)":Math.round(sw.skipKm).toLocaleString("en-US")+" กม."}`,
+    `• อิมพีแดนซ์: ${R.z}`,
+    `• อุปกรณ์แมตช์: ${R.bal}`,
+    `• แกนเฟอร์ไรต์/กำลังส่ง: ${R.power.summary}`,
+    `• SWR (สายอากาศ): ${swrA>20?">20":swrA.toFixed(2)}:1 | สายนำสัญญาณ: ${R.feed}`,
+    ``,
+    `เปิดดูแบบจำลอง 3 มิติและปรับค่าต่อได้ที่:`,
+    shareUrl(),
+    `สร้างโดย HF Antenna Atelier (${APP_URL})`
+  ];
+  const b=$("copy"),ok=()=>{b.textContent="คัดลอกแล้ว ✓";setTimeout(()=>b.textContent="คัดลอกผล",1800);};
+  try{navigator.clipboard.writeText(lines.join("\n")).then(ok,()=>{});}catch(_){}
 });
 
 /* ---------- pattern + Smith charts ---------- */
@@ -665,11 +728,14 @@ function downloadFile(name,content,mime){
 $("exportJson").addEventListener("click",()=>{
   const R=AntennaCalc.calc(S),o0=inOf(MD.f0||S.f),gInfo=AntennaRF.groundOf(S.ground);
   const sw=AntennaRF.skywave(A.takeoff,A.loElev,A.hiElev,S.ionoH||280,(S.type==="vert"||S.type==="whip")?50:35);
+  const mf=AntennaRF.mufEstimate(S.f,A.takeoff,S.mufTime,S.mufSolar);
   const payload={
-    app:"HF Antenna Atelier",exportedAt:new Date().toISOString(),
-    state:{...S},antennaName:TYPES[S.type],ground:gInfo,
-    dimensions:{mainName:R.name,L_m:R.L,lambda_m:R.lam,rows:R.rows,impedance:R.z,balun:R.bal,power:R.power,feedline:R.feed},
-    rf:{takeoffDeg:A.takeoff,beamwidthDeg:A.bw,gainDbi:Number(A.gain.toFixed(2)),swrAntenna:Number(AntennaRF.swrOf(o0.gL).toFixed(2)),swrTx:Number(AntennaRF.swrOf(o0.g).toFixed(2)),feedLossDb:Number(o0.loss.toFixed(2)),skywave:sw}
+    generator:{name:"HF Antenna Atelier",version:APP_VER,url:APP_URL,repository:APP_REPO,shareUrl:shareUrl(),exportedAt:new Date().toISOString()},
+    antenna:{id:S.type,name:TYPES[S.type],frequencyMHz:S.f,wavelengthM:Number(R.lam.toFixed(3)),wireFactor:S.k},
+    environment:{ground:gInfo,ionosphereLayerKm:S.ionoH||280,mufTime:S.mufTime,mufSolar:S.mufSolar},
+    dimensions:{mainName:R.name,L_m:Number(R.L.toFixed(4)),rows:R.rows,impedance:R.z,balun:R.bal,powerRating:R.power,feedline:R.feed},
+    rfAnalysis:{takeoffDeg:A.takeoff,beamwidthDeg:A.bw,gainDbi:Number(A.gain.toFixed(2)),swrAntenna:Number(AntennaRF.swrOf(o0.gL).toFixed(2)),swrTx:Number(AntennaRF.swrOf(o0.g).toFixed(2)),feedLossDb:Number(o0.loss.toFixed(2)),skywave:sw,muf:mf},
+    state:{...S}
   };
   downloadFile(`hf-antenna-${S.type}-${S.f}MHz.json`,JSON.stringify(payload,null,2),"application/json;charset=utf-8");
 });
@@ -680,14 +746,35 @@ $("exportNec").addEventListener("click",()=>{
 $("share").addEventListener("click",()=>{const b=$("share"),done=()=>{b.textContent="คัดลอกลิงก์แล้ว";setTimeout(()=>b.textContent="แชร์ลิงก์",1500);};
   writeHash();try{navigator.clipboard.writeText(location.href).then(done,()=>{b.textContent=location.href;});}catch(_){b.textContent=location.href;}});
 $("printSheet").addEventListener("click",()=>{
-  const R=AntennaCalc.calc(S),gInfo=AntennaRF.groundOf(S.ground),rows=R.rows.map(r=>r[2]?`<tr><td>${r[0]}</td><td colspan="2">${r[1].toFixed(r[2]==="%"||r[2]==="°"?0:2)} ${r[2]}</td></tr>`:`<tr><td>${r[0]}</td><td>${n2(r[1])} ม. (${Math.round(r[1]*100)} ซม.)</td><td>${n2(ft(r[1]))} ฟุต</td></tr>`).join("");
-  $("cutsheet").innerHTML=`<h1>ใบตัดสาย: ${TYPES[S.type]}</h1><p>ความถี่ ${S.f} MHz (λ = ${n2(R.lam)} ม.) · ความสูงติดตั้ง ${S.type==="invertedl"?R.hv.toFixed(1):S.H} ม. · ${S.k===1?"สายเปลือย":"สายหุ้มฉนวน"} · พื้นดิน: ${gInfo.name}</p>
-  <table><thead><tr><th>รายการ</th><th>ความยาว</th><th>ฟุต</th></tr></thead><tbody>${rows}</tbody></table>
-  <p><b>อิมพีแดนซ์ที่จุดป้อน:</b> ${R.z} · <b>อุปกรณ์:</b> ${R.bal} · <b>สายนำสัญญาณ:</b> ${R.feed}</p>
-  <p><b>แกนเฟอร์ไรต์ / กำลังส่งแนะนำ:</b> ${R.power.summary}</p>
-  ${S.type==="whip"?"<ol><li>ติดเสาบนฐานที่แน่นหนา ต่อกราวด์เข้าตัวรถหรือแผ่นกราวด์ให้สนิท</li><li>ต่อขดลวดโหลด/ATU ที่ฐานเสา แล้วจูนทุกครั้งที่เปลี่ยนความถี่</li><li>ตรวจ SWR ที่ ATU และบันทึกผล</li></ol>":S.type==="doublet"||S.type==="longwire"||S.type==="randomwire"?"<ol><li>ตัดลวดตามความยาวที่ระบุ (ไม่ต้องเผื่อมาก เพราะใช้ ATU)</li><li>ต่อ ATU, UnUn และ counterpoise/สายคู่เปิดตามที่ระบุ</li><li>จูนแต่ละย่านแล้วบันทึกค่า ATU</li></ol>":"<ol><li>ตัดลวดให้ยาวกว่าค่าที่คำนวณ 5% ตรงจุดที่ระบุ (ตัดทีหลังง่าย ต่อกลับยาก)</li><li>ติดตั้งในที่โล่ง ห่างสายไฟและโลหะ</li><li>วัด SWR (SWR meter/NanoVNA) แล้วตัดปลายทีละ 2–5 ซม. จน SWR ต่ำสุดที่ความถี่ใช้งาน</li><li>บันทึกผลวัดจริง</li></ol>"}
-  <div class="box"><b>ความปลอดภัย:</b> อยู่ห่างสายไฟฟ้าแรงสูงอย่างน้อยเท่าความสูงเสา+ลวด งดติดตั้งขณะฝนฟ้าคะนอง ต่อกราวด์สายล่อฟ้าที่จุดเข้าอาคาร ห้ามส่งขณะมีผู้อยู่ใกล้สายอากาศ และการส่งต้องมีใบอนุญาตตามที่ กสทช. กำหนด</div>
-  <p style="font-size:9pt;margin-top:6mm">คำนวณด้วย HF Antenna Atelier ค่าเป็นจุดเริ่มต้น ตรวจวัดจริงเสมอ</p>`;
+  const R=AntennaCalc.calc(S),o0=inOf(MD.f0||S.f),gInfo=AntennaRF.groundOf(S.ground);
+  const sw=AntennaRF.skywave(A.takeoff,A.loElev,A.hiElev,S.ionoH||280,(S.type==="vert"||S.type==="whip")?50:35);
+  const swrA=AntennaRF.swrOf(o0.gL),link=shareUrl();
+  const rows=R.rows.map(r=>r[2]?`<tr><td>${r[0]}</td><td colspan="2"><b>${r[1].toFixed(r[2]==="%"||r[2]==="°"||r[2]==="V"?0:1)} ${r[2]}</b></td></tr>`:`<tr${/\+5%/.test(r[0])?' class="ckey"':""}><td>${r[0]}</td><td><b>${n2(r[1])} ม.</b> (${Math.round(r[1]*100)} ซม.)</td><td>${n2(ft(r[1]))} ฟุต</td></tr>`).join("");
+  $("cutsheet").innerHTML=`
+  <div class="cs-head">
+    <div><div class="cs-brand">HF ANTENNA ATELIER · v${APP_VER} · ใบตัดสายและข้อมูลทางเทคนิค (FIELD CUT SHEET)</div><h1>${TYPES[S.type]} @ ${S.f} MHz</h1></div>
+    <div class="cs-meta">วันที่พิมพ์: ${fmtNow()}<br><b>${APP_URL}</b></div>
+  </div>
+  <div class="cs-grid">
+    <div class="cs-stat"><span>ความถี่ / ความยาวคลื่น</span><b>${S.f} MHz · λ = ${n2(R.lam)} ม.</b></div>
+    <div class="cs-stat"><span>ความสูง / พื้นดิน</span><b>${S.type==="invertedl"?R.hv.toFixed(1):S.H} ม. · ${gInfo.name.split(" ")[0]}</b></div>
+    <div class="cs-stat"><span>มุมยก / เกนสูงสุด</span><b>${A.takeoff}° · ${A.gain.toFixed(1)} dBi</b></div>
+    <div class="cs-stat"><span>SWR / Skywave 1-hop</span><b>${swrA>20?">20":swrA.toFixed(2)}:1 · ${sw.mainKm<15?"NVIS":Math.round(sw.mainKm).toLocaleString("en-US")+" กม."}</b></div>
+  </div>
+  <table><thead><tr><th>รายการส่วนประกอบ</th><th>ความยาว (เมตร / ซม.)</th><th>ฟุต</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="cs-spec">
+    <div><b>อิมพีแดนซ์ที่จุดป้อน:</b> ${R.z}</div>
+    <div><b>อุปกรณ์แมตช์:</b> ${R.bal}</div>
+    <div><b>แกนเฟอร์ไรต์ / กำลังส่งแนะนำ:</b> ${R.power.summary}</div>
+    <div><b>สายนำสัญญาณ:</b> ${R.feed} · <b>ชนิดลวด:</b> ${S.k===1?"สายเปลือย (k=1.00)":"สายหุ้มฉนวน (k=0.97)"}</div>
+  </div>
+  <h3>ขั้นตอนการติดตั้งและปรับแต่งภาคสนาม</h3>
+  ${S.type==="whip"?"<ol><li>ติดเสาบนฐานที่แน่นหนา ต่อกราวด์เข้าตัวรถหรือแผ่นกราวด์ให้สนิทเพื่อลด R_ground</li><li>ต่อขดลวดโหลด/ATU ที่ฐานเสา แล้วจูนทุกครั้งที่เปลี่ยนความถี่</li><li>ตรวจ SWR ที่ ATU และบันทึกผล</li></ol>":S.type==="magloop"?"<ol><li>ประกอบห่วงท่อทองแดงด้วยรอยต่อบัดกรี/เชื่อมให้แน่นสนิทเพื่อลดความต้านทานสูญเสีย</li><li>ต่อตัวเก็บประจุจูนที่พิกัดแรงดันสูง (≥ 5 kV สำหรับ 100W) และปรับ Coupling Loop จน SWR ต่ำสุด</li><li>ห้ามสัมผัสห่วงหรือตัวเก็บประจุขณะส่งสัญญาณเด็ดขาด</li></ol>":S.type==="doublet"||S.type==="longwire"||S.type==="randomwire"?"<ol><li>ตัดลวดตามความยาวที่ระบุ (ไม่ต้องเผื่อมาก เพราะใช้ ATU)</li><li>ต่อ ATU, UnUn และ counterpoise/สายคู่เปิดตามที่ระบุ</li><li>จูนแต่ละย่านแล้วบันทึกค่า ATU</li></ol>":"<ol><li>ตัดลวดให้ยาวกว่าค่าที่คำนวณ 5% ตรงจุดที่ไฮไลต์ (ตัดทีหลังง่าย ต่อกลับยาก)</li><li>ติดตั้งในที่โล่ง ห่างสายไฟและโลหะ</li><li>วัด SWR (SWR meter/NanoVNA) แล้วตัด/พับปลายทีละ 2–5 ซม. จน SWR ต่ำสุดที่ความถี่ใช้งาน</li><li>บันทึกผลวัดจริงและเก็บสายให้เรียบร้อย</li></ol>"}
+  <div class="box"><b>ความปลอดภัยและกฎหมาย:</b> อยู่ห่างสายไฟฟ้าแรงสูงอย่างน้อยเท่าความสูงเสา+ลวด งดติดตั้งขณะฝนฟ้าคะนอง ต่อกราวด์สายล่อฟ้าที่จุดเข้าอาคาร ห้ามสัมผัสปลายสาย/ตัวเก็บประจุขณะส่ง และการส่งต้องมีใบอนุญาตตามที่ กสทช. กำหนด</div>
+  <div class="cs-foot">
+    <div><b>สร้างและคำนวณโดย HF Antenna Atelier v${APP_VER}</b> — เว็บแอปออกแบบสายอากาศ HF 3 มิติ (ใช้งานฟรี ออฟไลน์ได้): <b>${APP_URL}</b></div>
+    <div class="cs-link">ลิงก์เปิดแบบจำลองนี้ซ้ำ: ${link}</div>
+  </div>`;
   window.print();});
 
 /* ---------- steps rail + guided lesson ---------- */

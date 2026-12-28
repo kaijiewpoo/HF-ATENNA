@@ -76,12 +76,18 @@ function calc(S){
   const C=306.3/f*k;return {...base,L:C,name:"เส้นรอบวง",rows:[["เส้นรอบวง (1λ)",C],["ด้านละ (สี่เหลี่ยม)",C/4],["ตัดจริง ด้านละ (+5%)",C/4*1.05]],z:"≈ 100–120 Ω",bal:"Balun 1:2 หรือสาย 75 Ω ¼λ",feed:"สาย 50 Ω"};
 }
 
+const APP_META={name:"HF Antenna Atelier",version:"1.0.0",url:"https://kaijiewpoo.github.io/HF-ATENNA/",repo:"https://github.com/kaijiewpoo/HF-ATENNA"};
 function buildNec(S,R){
   const res=R||calc(S),rf=RF(),g=rf.groundOf(S.ground),f4=n=>Number(n).toFixed(4);
   const t=S.type,H=S.H||10,L=res.L,wr=0.001;
   const lines=[
-    `CM HF Antenna Atelier - ${t} @ ${S.f} MHz`,
-    `CM Ground: ${g.name} (er=${g.er}, sigma=${g.sigma} S/m) | Wire factor k=${S.k}`,
+    `CM ================================================================`,
+    `CM ${APP_META.name} v${APP_META.version} - NEC2 Input Deck (4nec2 / EZNEC)`,
+    `CM Web App : ${APP_META.url}`,
+    `CM Source  : ${APP_META.repo}`,
+    `CM Antenna : ${t} @ ${S.f} MHz (lambda = ${(300/S.f).toFixed(2)} m, L = ${L.toFixed(2)} m)`,
+    `CM Ground  : ${g.name} (er=${g.er}, sigma=${g.sigma} S/m) | Wire factor k=${S.k}`,
+    `CM ================================================================`,
     `CE`
   ];
   let feedTag=1,feedSeg=11;
@@ -160,6 +166,6 @@ function buildNec(S,R){
   return lines.join("\n")+"\n";
 }
 
-root.AntennaCalc={calc,RW_PRESETS,balunInfo,buildNec};
-if(typeof module!=="undefined")module.exports={calc,RW_PRESETS,balunInfo,buildNec};
+root.AntennaCalc={calc,RW_PRESETS,balunInfo,buildNec,APP_META};
+if(typeof module!=="undefined")module.exports={calc,RW_PRESETS,balunInfo,buildNec,APP_META};
 })(typeof window!=="undefined"?window:globalThis);

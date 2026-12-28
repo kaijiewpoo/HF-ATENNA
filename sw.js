@@ -1,7 +1,7 @@
 /* Offline cache: everything is static and self-hosted.
    When files change, bump VERSION here AND the ?v= on every script/stylesheet in index.html (a test checks they match),
    so a new index.html is never paired with an old app.js from the browser cache. */
-const VERSION="hf-antenna-v6";
+const VERSION="hf-antenna-v7";
 const ASSETS=["./","index.html","manifest.webmanifest","icons/icon.svg","src/style.css","src/calc.js","src/rf.js","src/help.js","src/exercises.js","src/app.js","vendor/three.min.js","vendor/OrbitControls.js",
 "fonts/ibm-plex-sans-thai-thai-300-normal.woff2","fonts/ibm-plex-sans-thai-thai-400-normal.woff2","fonts/ibm-plex-sans-thai-thai-500-normal.woff2","fonts/ibm-plex-sans-thai-thai-600-normal.woff2",
 "fonts/ibm-plex-sans-thai-latin-300-normal.woff2","fonts/ibm-plex-sans-thai-latin-400-normal.woff2","fonts/ibm-plex-sans-thai-latin-500-normal.woff2","fonts/ibm-plex-sans-thai-latin-600-normal.woff2",

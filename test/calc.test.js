@@ -36,7 +36,7 @@ test("whip custom R_ground and Q_coil affect efficiency",()=>{
 test("buildNec produces valid 4nec2/EZNEC cards for core antennas",()=>{
   for(const type of ["dipole","invv","vert","invertedl","ocfdipole","moxon","magloop"]){
     const deck=buildNec({type,f:14.2,k:1,H:10,hVert:4,invLMode:"1/4",ground:"good",loopD:1.0,loopTube:22});
-    for(const card of ["CM ","CE\n","GW 1 ","GE 1\n","GN 2 0 0 0 20 0.03","EX 0 ","FR 0 1 0 0 14.2 0","RP 0 ","EN\n"]){
+    for(const card of ["CM ","HF Antenna Atelier","kaijiewpoo.github.io/HF-ATENNA","CE\n","GW 1 ","GE 1\n","GN 2 0 0 0 20 0.03","EX 0 ","FR 0 1 0 0 14.2 0","RP 0 ","EN\n"]){
       assert.ok(deck.includes(card),`${type} missing ${card}`);
     }
   }
