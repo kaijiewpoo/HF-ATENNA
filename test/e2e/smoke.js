@@ -26,7 +26,7 @@ const srv = http.createServer((q, r) => {
   await p.waitForTimeout(1200);
 
   const all = await p.$$eval(".typebar [data-t]", els => els.map(e => e.dataset.t));
-  assert.strictEqual(all.length, 13, "thirteen antenna types");
+  assert.strictEqual(all.length, 16, "sixteen antenna types");
   for (const t of all) {
     await p.click(`.typebar [data-t="${t}"]`);
     await p.waitForTimeout(250);
@@ -66,7 +66,7 @@ const srv = http.createServer((q, r) => {
   await p.click("#exCheck");
   assert.ok((await p.getAttribute("#exOut", "class")).includes("ok"), "exercise 1 should pass after raising the antenna");
   assert.ok(await p.isVisible("#exNext"), "next-exercise button after a pass");
-  assert.ok(/1 \/ 9/.test(await p.textContent("#exProg")), "progress counter");
+  assert.ok(/1 \/ 11/.test(await p.textContent("#exProg")), "progress counter");
 
   /* guided lesson walks all seven steps */
   await p.click("#tourBtn");

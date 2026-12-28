@@ -1,7 +1,7 @@
 (function(){
 const $=id=>document.getElementById(id);
-const TYPES={dipole:"Dipole",invv:"Inverted-V",efhw:"End-Fed ½λ",vert:"Vertical ¼λ",loop:"Full-wave Loop",whip:"เสาแส้ (Whip)",nvis:"NVIS Dipole",sloper:"Sloper ¼λ",longwire:"Long Wire",doublet:"Doublet + ATU",randomwire:"Random Wire 9:1",invertedl:"Inverted-L",spidernvis:"Spider NVIS (2 ย่าน)"};
-const GROUPS=[["พื้นฐาน",["dipole","invv","efhw","vert","loop"]],["สายอากาศสนาม",["whip","nvis","sloper","longwire","doublet","randomwire","invertedl","spidernvis"]]];
+const TYPES={dipole:"Dipole",invv:"Inverted-V",efhw:"End-Fed ½λ",vert:"Vertical ¼λ",loop:"Full-wave Loop",moxon:"Moxon 2-El",whip:"เสาแส้ (Whip)",nvis:"NVIS Dipole",sloper:"Sloper ¼λ",longwire:"Long Wire",doublet:"Doublet + ATU",randomwire:"Random Wire 9:1",invertedl:"Inverted-L",spidernvis:"Spider NVIS (2 ย่าน)",ocfdipole:"OCF Dipole 4:1",magloop:"Magnetic Loop"};
+const GROUPS=[["พื้นฐาน",["dipole","invv","efhw","vert","loop","moxon"]],["สายอากาศสนาม",["whip","nvis","sloper","longwire","doublet","randomwire","invertedl","spidernvis","ocfdipole","magloop"]]];
 const BANDS=[["80 ม.",3.6],["40 ม.",7.1],["30 ม.",10.12],["20 ม.",14.2],["17 ม.",18.1],["15 ม.",21.2],["12 ม.",24.94],["10 ม.",28.5]];
 /* one-line "what is it for" shown under the type buttons (step 1) */
 const TYPE_INFO={
@@ -10,6 +10,7 @@ const TYPE_INFO={
   efhw:["ลวด ½λ ป้อนที่ปลายผ่านหม้อแปลง UN-UN","พกพา ผูกกับต้นไม้หรือเสาต้นเดียว"],
   vert:["แท่งตั้ง ¼λ กับเรเดียลบนพื้น แผ่คลื่นรอบตัว มุมยกต่ำ","ติดต่อระยะไกล (DX) ทุกทิศ"],
   loop:["ลวดวงรอบยาว 1λ รับเสียงรบกวนน้อย","สถานีประจำที่ต้องการสัญญาณสะอาด"],
+  moxon:["สายอากาศทิศทาง 2 อิลิเมนต์พับปลายเป็นสี่เหลี่ยม เกนสูงและ F/B > 20 dB","ติดต่อ DX ทิศทางเฉพาะ ตัดสัญญาณรบกวนด้านหลังได้ดีเยี่ยม"],
   whip:["เสาแส้บนยานพาหนะ สั้นกว่าความยาวคลื่นมาก ต้องมีขดโหลด/ATU","สื่อสารขณะเคลื่อนที่"],
   nvis:["Dipole ติดต่ำ ยิงคลื่นขึ้นฟ้าแล้วสะท้อนลงรอบตัว","ติดต่อระยะใกล้ 0–500 กม. ในภูเขาและหุบเขา"],
   sloper:["ลวด ¼λ ลาดลงจากยอดเสาต้นเดียว แผ่แรงไปทางที่ลวดชี้","ตั้งสถานีสนามอย่างรวดเร็ว"],
@@ -17,15 +18,17 @@ const TYPE_INFO={
   doublet:["ลวดป้อนกลางด้วยสายคู่เปิด จูนด้วย ATU","ใช้หลายย่านความถี่ด้วยลวดเส้นเดียว"],
   randomwire:["ลวดเดี่ยวความยาวไม่ลงตัวกับ ½λ ป้อนผ่าน 9:1 UnUn + ATU","งานสนามพกพา ใช้หลายย่านด้วยลวดเส้นเดียว ต้องมี Counterpoise"],
   invertedl:["ลวด ¼λ หรือ ¾λ ขึ้นแนวดิ่งแล้วหักงอขนานพื้น ผสมคลื่นตั้ง+นอน","ย่านต่ำที่เสาไม่สูงพอ ปรับสัดส่วน DX/NVIS ตามความสูงเสาได้"],
-  spidernvis:["Inverted-V ไขว้ตั้งฉาก 2 ย่าน (กลางวัน/กลางคืน) บนเสาเตี้ยต้นเดียว","สื่อสารทางทหาร/กู้ภัย NVIS รอบทิศทาง สลับความถี่ได้ทันที"]
+  spidernvis:["Inverted-V ไขว้ตั้งฉาก 2 ย่าน (กลางวัน/กลางคืน) บนเสาเตี้ยต้นเดียว","สื่อสารทางทหาร/กู้ภัย NVIS รอบทิศทาง สลับความถี่ได้ทันที"],
+  ocfdipole:["Dipole ½λ ป้อนเยื้องศูนย์ 33%/67% ผ่าน 4:1 Current Balun","ใช้งานหลายย่านฮาร์มอนิกคู่ (เช่น 40/20/10 ม.) ด้วยสายโคแอกซ์ 50 Ω"],
+  magloop:["ห่วงโลหะขนาดเล็กจูนด้วยตัวเก็บประจุ มี Null คมมากและไม่ต้องใช้กราวด์","พื้นที่จำกัดมาก/ระเบียงคอนโด หรือหมุนตัดสัญญาณรบกวน QRM"]
 };
-const S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10,whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",ground:"avg",nvisRef:false,efhwChoke:true,ionoH:280};
-let showLobe=true,sweepPct=0,A=null,MD=null,lobe=null;
+const S={type:"dipole",f:7.1,k:1,H:10,z0:50,cable:"rg213",len:10,whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",ground:"avg",nvisRef:false,efhwChoke:true,ionoH:280,loopD:1.0,loopTube:22,mufTime:"day",mufSolar:"med"};
+let showLobe=true,sweepPct=0,A=null,MD=null,lobe=null,CMP=null;
 const ft=m=>m*3.28084, n2=x=>x.toFixed(2);
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-/* viewer preferences (font size, content level) are per-browser conveniences */
+/* viewer preferences (font size, content level, theme) are per-browser conveniences */
 const store={get(k,d){try{const v=localStorage.getItem("hfa."+k);return v===null?d:JSON.parse(v);}catch(_){return d;}},set(k,v){try{localStorage.setItem("hfa."+k,JSON.stringify(v));}catch(_){}}};
-const PREF={scale:store.get("scale",1),level:store.get("level","basic")};
+const PREF={scale:store.get("scale",1),level:store.get("level","basic"),theme:store.get("theme","light")};
 let FS=PREF.scale;const fz=n=>(n*Math.min(FS,1.2)).toFixed(1);
 
 
@@ -73,12 +76,15 @@ function build(){
   labelsEl.innerHTML="";labels=[];pulses=[];
   const R=AntennaCalc.calc(S),{type,H}=S,L=R.L;
   A=AntennaRF.analyze(S,L);MD=AntennaRF.model(S,L);
-  E=Math.max(type==="vert"?Math.max(L*1.7,L*.5+7):type==="loop"?L/4*2.4:type==="whip"?Math.max(L*2.4,8):type==="spidernvis"?Math.max(R.L1,R.L2,H*2):type==="invertedl"?Math.max(R.lh*1.5,R.hv*1.6,8):Math.max(L,H*1.3),6);
+  E=Math.max(type==="vert"?Math.max(L*1.7,L*.5+7):type==="loop"?L/4*2.4:type==="whip"?Math.max(L*2.4,8):type==="magloop"?Math.max(R.D*3.2,H*1.4,4.5):type==="moxon"?Math.max(R.A*1.3,H*1.2,7):type==="spidernvis"?Math.max(R.L1,R.L2,H*2):type==="invertedl"?Math.max(R.lh*1.5,R.hv*1.6,8):Math.max(L,H*1.3),6);
   const wr=Math.min(Math.max(E*.0038,.025),.2), mr=wr*1.9;
 
   /* ground, compass rings, pulses */
+  const dark=PREF.theme==="dark";
   const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");
-  const gr=g.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.6,"rgba(247,250,253,.95)");gr.addColorStop(1,"rgba(247,250,253,0)");
+  const gr=g.createRadialGradient(128,128,10,128,128,128);
+  if(dark){gr.addColorStop(0,"rgba(30,45,66,1)");gr.addColorStop(.6,"rgba(20,32,49,.95)");gr.addColorStop(1,"rgba(12,20,32,0)");}
+  else{gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.6,"rgba(247,250,253,.95)");gr.addColorStop(1,"rgba(247,250,253,0)");}
   g.fillStyle=gr;g.fillRect(0,0,256,256);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(E*2.4,64),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
   disc.rotation.x=-Math.PI/2;disc.position.y=-.01;world.add(disc);
@@ -216,6 +222,44 @@ function build(){
     label("จุดป้อนร่วม 2 ย่าน",f.clone().setY(H+.55),true);
     focusY=H*.6;
   }
+  if(type==="ocfdipole"){
+    const a=V(-L/2,H,0),b=V(L/2,H,0),f=V(-L/2+R.Ls,H,0);
+    cyl(a,f,wr,M.wire);cyl(f,b,wr,M.wire);
+    [a,b].forEach(p=>{ball(p,wr*2.6,M.acc);mast(p.x,0,H+.3,mr);});
+    box(f,wr*9,wr*9,wr*7,M.acc);coax(f,wr);
+    label("ด้านสั้น 33% ("+mfmt(R.Ls)+")",lerpV(a,f,.5).setY(H+.25));
+    label("ด้านยาว 67% ("+mfmt(R.Ll)+")",lerpV(f,b,.5).setY(H+.25));
+    label("4:1 Balun (เยื้องศูนย์)",f.clone().setY(H+.65),true);
+  }
+  if(type==="magloop"){
+    const r=R.D/2,baseY=Math.max(H,1.5),cy=baseY+r,tr=Math.max((S.loopTube||22)/1000,wr*1.3);
+    mast(0,0,baseY,mr*.9);
+    const torus=new THREE.Mesh(new THREE.TorusGeometry(r,tr,20,64),M.wire);
+    torus.position.set(0,cy,0);torus.castShadow=true;world.add(torus);
+    const cr=r*.22,coup=new THREE.Mesh(new THREE.TorusGeometry(cr,tr*.45,14,36),M.alu);
+    coup.position.set(0,baseY+cr+.05,0);coup.castShadow=true;world.add(coup);
+    box(V(0,cy+r,0),tr*5,tr*4,tr*4,M.acc);
+    coax(V(0,baseY+.05,0),wr);
+    label("ห่วงหลัก Ø "+mfmt(R.D),V(r+.15,cy,0));
+    label("C จูน ("+R.CpF.toFixed(0)+" pF · แรงดันสูง!)",V(0,cy+r+.25,0),true);
+    label("Coupling Loop",V(0,baseY+cr*.5,.25));
+    focusY=cy;
+  }
+  if(type==="moxon"){
+    const ha=R.A/2,zd=R.E/2,zr=-R.E/2;
+    const dL=V(-ha,H,zd),dR=V(ha,H,zd),dTL=V(-ha,H,zd-R.B),dTR=V(ha,H,zd-R.B);
+    const rL=V(-ha,H,zr),rR=V(ha,H,zr),rTL=V(-ha,H,zr+R.D),rTR=V(ha,H,zr+R.D);
+    mast(0,0,H,mr);cyl(V(0,H,zr),V(0,H,zd),mr*.75,M.mast);
+    cyl(dL,dR,wr*1.15,M.wire);cyl(dL,dTL,wr*1.15,M.wire);cyl(dR,dTR,wr*1.15,M.wire);
+    cyl(rL,rR,wr*1.15,M.alu);cyl(rL,rTL,wr*1.15,M.alu);cyl(rR,rTR,wr*1.15,M.alu);
+    rope(dTL,rTL,wr);rope(dTR,rTR,wr);
+    [dTL,dTR,rTL,rTR].forEach(p=>ball(p,wr*2,M.acc));
+    const feed=V(0,H,zd);box(feed,wr*8,wr*8,wr*8,M.ink);coax(feed,wr);
+    label("Driven (A="+mfmt(R.A)+")",V(0,H+.45,zd),true);
+    label("Reflector",V(0,H+.35,zr));
+    label("ช่องว่าง C="+mfmt(R.C),V(ha+.25,H,(zd-R.B+zr+R.D)/2));
+    label("ทิศยิงหลัก →",V(0,H+.2,zd+R.E*.55),true);
+  }
   addLobe();
   controls.target.set(0,focusY,0);controls.minDistance=E*.7;controls.maxDistance=E*5;
   const dir=camera.position.clone().sub(controls.target).normalize();
@@ -238,7 +282,9 @@ function addLobe(){
   const tag=(t,p,acc)=>{label(t,p,acc);labels[labels.length-1].lobe=true;};
   const pk=A.az*Math.PI/180,te=A.takeoff*Math.PI/180;
   tag("แรงสุด "+A.takeoff+"°",V(Math.cos(te)*Math.cos(pk)*sc,Math.sin(te)*sc,Math.cos(te)*Math.sin(pk)*sc),true);
-  if(!["vert","whip","sloper","spidernvis","invertedl"].includes(S.type)){tag("ไม่แผ่ (ตามแนวสาย)",V(sc*.7,.4,0));}
+  if(!["vert","whip","sloper","spidernvis","invertedl","magloop","moxon"].includes(S.type)){tag("ไม่แผ่ (ตามแนวสาย)",V(sc*.7,.4,0));}
+  if(S.type==="magloop"){tag("Null ตัด QRM (ตั้งฉากห่วง)",V(0,.5,sc*.7));}
+  if(S.type==="moxon"){tag("ด้านหลัง (F/B > 20 dB)",V(0,.5,-sc*.65));}
   pulses.forEach(p=>p.visible=!showLobe);
 }
 
@@ -264,7 +310,7 @@ function render(){
   $("main").innerHTML=n2(R.L)+"<small>เมตร</small>";
   $("mainFt").textContent="≈ "+n2(ft(R.L))+" ฟุต · λ = "+n2(R.lam)+" ม.";
   const rowHelp=n=>(/\+5%/.test(n)?ib("cut"):"")+(/Counterpoise/.test(n)?ib("counterpoise"):"")+(/เรเดียล/.test(n)?ib("radials"):"")+(/ขดลวดโหลด/.test(n)?ib("loading"):"")+(/ประสิทธิภาพ|สูญเสียเทียบ/.test(n)?ib("whipeff"):"")+(/Rr/.test(n)?ib("rr"):"")+(/มุมลำหลัก/.test(n)?ib("psi"):"")+(/ความสูงที่แนะนำ/.test(n)?ib("nvis"):"")+(/ลวดสะท้อน/.test(n)?ib("reflector"):"")+(/แลมบ์ดา|ความยาวไฟฟ้า/.test(n)?ib("elec"):"");
-  $("rows").innerHTML=R.rows.map(r=>r[2]?`<tr><td>${r[0]}${rowHelp(r[0])}</td><td class="v" colspan="2">${r[1].toFixed(r[2]==="%"||r[2]==="°"?0:2)} ${r[2]}</td></tr>`:`<tr${/\+5%/.test(r[0])?' class="key"':""}><td>${r[0]}${rowHelp(r[0])}</td><td class="v">${n2(r[1])}</td><td>${n2(ft(r[1]))}</td></tr>`).join("");
+  $("rows").innerHTML=R.rows.map(r=>r[2]?`<tr><td>${r[0]}${rowHelp(r[0])}</td><td class="v" colspan="2">${r[1].toFixed(r[2]==="%"||r[2]==="°"||r[2]==="V"?0:r[2]==="pF"||r[2]==="kHz"?1:2)} ${r[2]}</td></tr>`:`<tr${/\+5%/.test(r[0])?' class="key"':""}><td>${r[0]}${rowHelp(r[0])}</td><td class="v">${n2(r[1])}</td><td>${n2(ft(r[1]))}</td></tr>`).join("");
   const ti=TYPE_INFO[S.type];$("typeDesc").innerHTML=`<b>${TYPES[S.type]}</b> — ${ti[0]}<br><b>เหมาะกับ</b> ${ti[1]}${ib("type_"+S.type)}`;
   $("meta").innerHTML=`<dt>อิมพีแดนซ์ที่จุดป้อน${ib("impedance")}</dt><dd>${R.z}</dd><dt>อุปกรณ์แมตช์${ib(S.type==="efhw"?"unun":S.type==="randomwire"?"unun9":/ATU|เครื่องจูน/.test(R.bal)?"atu":"balun")}</dt><dd>${R.bal}</dd><dt>แกนเฟอร์ไรต์ / กำลังส่ง${ib("balunpower")}</dt><dd>${R.power.summary}</dd><dt>สายนำสัญญาณ</dt><dd>${R.feed}</dd>`;
   const w=$("warn");
@@ -273,6 +319,9 @@ function render(){
   else if(S.type==="randomwire"){R.nearHalfWave?bad(`ความยาว ${n2(R.L)} ม. ใกล้เคียง ${R.nNear}×(150/f) = ${n2(R.nNear*R.halfLam)} ม. อิมพีแดนซ์จะสูงมากจน ATU จูนยาก ควรเปลี่ยนความยาวลวดอื่น`):ok(`ความยาว ${n2(R.L)} ม. หลีกเลี่ยงทวีคูณของ ½λ ได้ดี ใช้กับ UnUn 9:1 + ATU และต่อ Counterpoise (≈ ${n2(R.rows[2][1])} ม.) เสมอ`);}
   else if(S.type==="invertedl"){ok(`สัดส่วนแนวดิ่ง ${(R.fracV*100).toFixed(0)}% (h_vert = ${n2(R.hv)} ม.) แนวนอน ${n2(R.lh)} ม. — เพิ่ม h_vert เพื่อให้มุมยิงต่ำลง (DX) หรือลดลงเพื่อเน้น NVIS`);}
   else if(S.type==="spidernvis"){S.H>0.25*Math.min(300/R.f1,300/R.f2)?bad(`เสาสูง ${S.H} ม. ค่อนข้างสูงสำหรับ NVIS ที่ย่านบน แนะนำเสาเตี้ย 2–4 ม.`):ok(`Spider NVIS 2 ย่าน (${R.f1} และ ${R.f2} MHz) เสาสูง ${S.H} ม. แผ่ขึ้นฟ้ามุมสูงรอบทิศทาง ไม่มีจุดบอดปลายสาย`);}
+  else if(S.type==="ocfdipole"){ok(`OCF Dipole จุดป้อนเยื้องศูนย์ 33% (${n2(R.Ls)} ม.) / 67% (${n2(R.Ll)} ม.) ใช้ได้หลายย่านฮาร์มอนิกคู่ผ่าน Current Balun 4:1 + Choke 1:1`);}
+  else if(S.type==="magloop"){R.tooLarge?bad(`เส้นรอบวง ${n2(R.L)} ม. ยาวเกิน 0.25λ ที่ความถี่นี้ ห่วงใหญ่เกินสมมติฐาน Small Loop แนะนำลดเส้นผ่านศูนย์กลาง D`):R.eta<0.3?bad(`ประสิทธิภาพต่ำ ≈ ${(R.eta*100).toFixed(0)}% (−${(-R.effDb).toFixed(1)} dB) แบนด์วิดท์ ≈ ${R.bwKHz.toFixed(1)} kHz · ระวังแรงดันที่ C จูน ≈ ${Math.round(R.Vcap100).toLocaleString("en-US")} V ที่ 100W!`):ok(`ประสิทธิภาพ ≈ ${(R.eta*100).toFixed(0)}% (−${(-R.effDb).toFixed(1)} dB) · C จูน ≈ ${R.CpF.toFixed(1)} pF · แบนด์วิดท์แคบ ≈ ${R.bwKHz.toFixed(1)} kHz · ระวังแรงดัน ≈ ${Math.round(R.Vcap100).toLocaleString("en-US")} V ที่ 100W`);}
+  else if(S.type==="moxon"){ok(`Moxon 2-Element ให้ F/B > 20 dB พุ่งไปด้านหน้า (Driven) และต่อสาย 50 Ω ตรงผ่าน Choke 1:1 ได้เลย`);}
   else if(S.type==="sloper"){R.end<2.5?bad(`ปลายล่างสูงจากพื้นเพียง ${n2(R.end)} ม. ควรสูงพ้นศีรษะ (≥ 2.5 ม.) เพิ่มความสูงเสาหรือทำเครื่องหมายให้เห็นชัด`):ok("ใช้เสาเดียว ติดตั้งเร็ว ผูกปลายล่างด้วยเชือกฉนวน ระวังให้ห่างคนและสายไฟ");}
   else if(S.type==="nvis"){S.H>0.3*R.lam?bad(`สูง ${S.H} ม. มากกว่า 0.3λ (${n2(0.3*R.lam)} ม.) มุมยกจะต่ำลง ไม่ใช่ NVIS เหมาะ ≈ ${n2(0.15*R.lam)} ม.`):ok(`ความสูงเหมาะกับ NVIS (≈ 0.1–0.25λ = ${n2(0.1*R.lam)}–${n2(0.25*R.lam)} ม.) ลำคลื่นชี้ขึ้นเกือบตั้งฉาก`+(S.nvisRef?` · เปิดลวดสะท้อนบนพื้นช่วยเพิ่มเกน +${(A.ctx.refDb||1.8).toFixed(1)} dB`:" · ลองเปิดลวดสะท้อนบนพื้นเพื่อเพิ่มเกน +1.5–2 dB"));}
   else if(S.type==="efhw"){const cp=15/f*S.k;!S.efhwChoke?bad(`ยังไม่ได้เปิด Counterpoise / RF Choke! ปลายสาย EFHW มีแรงดันไฟฟ้า RF สูงมาก และหากไม่มี Choke จะเกิดกระแส Common-mode ไหลย้อนบนสายโคแอกซ์เข้าเครื่องส่ง แนะนำต่อ Counterpoise ≈ ${n2(cp)} ม. (0.05λ) + RF Choke 1:1`):ok(`ต่อ Counterpoise แนะนำ ≈ ${n2(cp)} ม. (0.05λ) + RF Choke แล้ว ช่วยลด Common-mode current แต่ต้องระวังแรงดันไฟฟ้าสูงที่ปลายสายแผ่เสมอ`);}
@@ -296,7 +345,8 @@ $("types").addEventListener("click",e=>{const b=e.target.closest(".tab[data-t]")
 function setType(t){
   if(!TYPES[t]||t===S.type)return;
   const prev=S.type;S.type=t;
-  if(t==="nvis"||t==="spidernvis")S.H=3;else if((prev==="nvis"||prev==="spidernvis")&&S.H<5)S.H=10;
+  if(t==="nvis"||t==="spidernvis")S.H=3;else if(t==="magloop")S.H=2;else if((prev==="nvis"||prev==="spidernvis"||prev==="magloop")&&S.H<5)S.H=10;
+  if(t==="moxon"&&S.f<14)S.f=14.2;
   if(t==="spidernvis"){S.f=5.4;S.f2=7.5;S.spiderBand="both";}
   if(t==="doublet"){S.z0=450;S.cable="ladder";}else if(prev==="doublet"){if(S.z0===450)S.z0=50;if(S.cable==="ladder")S.cable="rg213";}
   syncControls();update();
@@ -306,18 +356,19 @@ function syncControls(){
   $("f").value=S.f;$("wire").value=String(S.k);$("ground").value=S.ground||"avg";$("ionoLayer").value=String(S.ionoH||280);$("h").value=S.H;$("wl").value=S.whipL;$("wrg").value=S.whipRg;$("wqc").value=S.whipQc;$("nn").value=S.n;$("fd").value=S.fd;
   $("nvisRef").checked=!!S.nvisRef;$("efhwChoke").checked=S.efhwChoke!==false;
   $("rwl").value=S.rwL;$("invlMode").value=S.invLMode;$("hvSl").value=S.hVert;$("f2").value=S.f2;$("spiderBand").value=S.spiderBand;
+  $("loopD").value=S.loopD;$("loopTube").value=String(S.loopTube);$("mufTime").value=S.mufTime;$("mufSolar").value=S.mufSolar;
   $("z0").value=String(S.z0);$("cable").value=S.cable;$("len").value=S.len;
   $("fldH").hidden=S.type==="whip"||S.type==="invertedl";$("fldW").hidden=S.type!=="whip";$("fldWRg").hidden=S.type!=="whip";$("fldWQc").hidden=S.type!=="whip";
   $("fldNvisRef").hidden=S.type!=="nvis";$("fldEfhw").hidden=S.type!=="efhw";
   $("fldN").hidden=S.type!=="longwire";$("fldD").hidden=S.type!=="doublet";
-  $("fldRW").hidden=S.type!=="randomwire";$("fldInvLM").hidden=S.type!=="invertedl";$("fldHV").hidden=S.type!=="invertedl";$("fldF2").hidden=S.type!=="spidernvis";
+  $("fldRW").hidden=S.type!=="randomwire";$("fldInvLM").hidden=S.type!=="invertedl";$("fldHV").hidden=S.type!=="invertedl";$("fldF2").hidden=S.type!=="spidernvis";$("fldLoopD").hidden=S.type!=="magloop";
   if(S.type==="invertedl"){const maxHv=Math.max(2,Math.floor(((S.invLMode==="3/4"?3:1)*71.3/S.f*S.k*0.95)*2)/2);$("hvSl").max=String(Math.min(30,maxHv));if(S.hVert>maxHv)S.hVert=maxHv;$("hvSl").value=S.hVert;}
-  $("wlv").textContent=S.whipL.toFixed(1)+" ม.";$("wrgv").textContent=S.whipRg+" Ω";$("wqcv").textContent="Q = "+S.whipQc;$("nnv").textContent=S.n+" ครึ่งคลื่น";$("hvv").textContent=S.hVert.toFixed(1)+" ม.";
+  $("wlv").textContent=S.whipL.toFixed(1)+" ม.";$("wrgv").textContent=S.whipRg+" Ω";$("wqcv").textContent="Q = "+S.whipQc;$("nnv").textContent=S.n+" ครึ่งคลื่น";$("hvv").textContent=S.hVert.toFixed(1)+" ม.";$("loopDv").textContent=S.loopD.toFixed(1)+" ม.";
   document.querySelectorAll(".tab[data-t]").forEach(t=>t.setAttribute("aria-pressed",String(t.dataset.t===S.type)));
 }
 let pend=false;function updateSoon(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;update();});}
 /* share link: state lives in the URL hash */
-const HK={t:"type",f:"f",k:"k",h:"H",g:"ground",z:"z0",c:"cable",l:"len",w:"whipL",rg:"whipRg",qc:"whipQc",n:"n",d:"fd",rw:"rwL",hv:"hVert",im:"invLMode",f2:"f2",sb:"spiderBand",nr:"nvisRef",ec:"efhwChoke"};
+const HK={t:"type",f:"f",k:"k",h:"H",g:"ground",z:"z0",c:"cable",l:"len",w:"whipL",rg:"whipRg",qc:"whipQc",n:"n",d:"fd",rw:"rwL",hv:"hVert",im:"invLMode",f2:"f2",sb:"spiderBand",nr:"nvisRef",ec:"efhwChoke",ld:"loopD",lt:"loopTube"};
 function writeHash(){try{const p=new URLSearchParams();for(const [k,v] of Object.entries(HK))p.set(k,typeof S[v]==="boolean"?(S[v]?"1":"0"):S[v]);history.replaceState(null,"","#"+p.toString());}catch(_){}}
 function readHash(){
   try{const p=new URLSearchParams(location.hash.slice(1));if(!p.has("t"))return;
@@ -334,6 +385,8 @@ function readHash(){
     if(["both","1","2"].includes(p.get("sb")))S.spiderBand=p.get("sb");
     if(p.has("nr"))S.nvisRef=p.get("nr")==="1";
     if(p.has("ec"))S.efhwChoke=p.get("ec")!=="0";
+    set("loopD",num("ld",0.6,3.0));
+    if([12,22,28].includes(parseInt(p.get("lt"),10)))S.loopTube=parseInt(p.get("lt"),10);
   }catch(_){}
 }
 $("chips").innerHTML=BANDS.map(b=>`<button class="chip" data-f="${b[1]}">${b[0]}</button>`).join("");
@@ -351,6 +404,17 @@ $("wrg").addEventListener("input",e=>{S.whipRg=parseFloat(e.target.value);$("wrg
 $("wqc").addEventListener("input",e=>{S.whipQc=parseFloat(e.target.value);$("wqcv").textContent="Q = "+S.whipQc;updateSoon();});
 $("nvisRef").addEventListener("change",e=>{S.nvisRef=e.target.checked;update();});
 $("efhwChoke").addEventListener("change",e=>{S.efhwChoke=e.target.checked;update();});
+$("loopD").addEventListener("input",e=>{S.loopD=parseFloat(e.target.value);$("loopDv").textContent=S.loopD.toFixed(1)+" ม.";updateSoon();});
+$("loopTube").addEventListener("change",e=>{S.loopTube=parseInt(e.target.value,10)||22;update();});
+$("mufTime").addEventListener("change",e=>{S.mufTime=e.target.value;renderSkywave();});
+$("mufSolar").addEventListener("change",e=>{S.mufSolar=e.target.value;renderSkywave();});
+$("cmpSnap").addEventListener("click",()=>{
+  const gInfo=AntennaRF.groundOf(S.ground);
+  CMP={label:`${TYPES[S.type]} @ ${S.f} MHz (H=${S.type==="invertedl"?S.hVert:S.H}ม., ${gInfo.name.split(" ")[0]})`,elev:[...A.elev],azim:[...A.azim],takeoff:A.takeoff,gain:A.gain,bw:A.bw};
+  $("cmpClear").hidden=false;renderPattern();
+});
+$("cmpClear").addEventListener("click",()=>{CMP=null;$("cmpClear").hidden=true;renderPattern();});
+$("themeBtn").addEventListener("click",()=>{PREF.theme=PREF.theme==="dark"?"light":"dark";store.set("theme",PREF.theme);applyPrefs();build();renderPattern();renderSmith();renderSwr();});
 $("f").addEventListener("input",e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=60){S.f=v;if(S.type==="invertedl")syncControls();updateSoon();}});
 $("wl").addEventListener("input",e=>{S.whipL=parseFloat(e.target.value);$("wlv").textContent=S.whipL.toFixed(1)+" ม.";updateSoon();});
 $("nn").addEventListener("input",e=>{S.n=parseInt(e.target.value,10);$("nnv").textContent=S.n+" ครึ่งคลื่น";updateSoon();});
@@ -386,6 +450,10 @@ function renderPattern(){
   for(let d=0;d<=180;d+=30){const t=d*Math.PI/180;s+=`<line x1="150" y1="150" x2="${cx+Rr*Math.cos(t)}" y2="${150-Rr*Math.sin(t)}" stroke="var(--line)"/>`;}
   s+=`<line x1="8" y1="150" x2="292" y2="150" stroke="var(--ink)" stroke-width="1.4"/>`;
   let d="";A.elev.forEach((v,i)=>{const t=i*2*Math.PI/180,r=pr(v)*Rr;d+=(i?"L":"M")+(cx+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
+  if(CMP){
+    let dc="";CMP.elev.forEach((v,i)=>{const t=i*2*Math.PI/180,r=pr(v)*Rr;dc+=(i?"L":"M")+(cx+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
+    s+=`<path d="${dc}L150 150Z" fill="var(--brass)" fill-opacity=".12" stroke="var(--brass)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
+  }
   s+=`<path d="${d}L150 150Z" fill="var(--accent)" fill-opacity=".2" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
   const tk=A.takeoff*Math.PI/180,px=cx+Rr*Math.cos(tk),py=150-Rr*Math.sin(tk);
   s+=`<line x1="150" y1="150" x2="${px}" y2="${py}" stroke="var(--ink)" stroke-dasharray="2 3"/><circle cx="${px}" cy="${py}" r="4.5" fill="var(--ink)"/>`;
@@ -395,6 +463,10 @@ function renderPattern(){
   let z=[1,2/3,1/3].map((k,i)=>`<circle cx="150" cy="150" r="${Rr*k}" fill="none" stroke="var(--line)" ${i?'stroke-dasharray="3 3"':'stroke-width="1.4"'}/>`).join("");
   for(let a=0;a<180;a+=30){const t=a*Math.PI/180;z+=`<line x1="${150-Rr*Math.cos(t)}" y1="${150+Rr*Math.sin(t)}" x2="${150+Rr*Math.cos(t)}" y2="${150-Rr*Math.sin(t)}" stroke="var(--line)"/>`;}
   d="";A.azim.forEach((v,i)=>{const t=i*3*Math.PI/180,r=pr(v)*Rr;d+=(i?"L":"M")+(150+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
+  if(CMP){
+    let dc="";CMP.azim.forEach((v,i)=>{const t=i*3*Math.PI/180,r=pr(v)*Rr;dc+=(i?"L":"M")+(150+r*Math.cos(t)).toFixed(1)+" "+(150-r*Math.sin(t)).toFixed(1);});
+    z+=`<path d="${dc}Z" fill="var(--brass)" fill-opacity=".12" stroke="var(--brass)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
+  }
   z+=`<path d="${d}Z" fill="var(--accent)" fill-opacity=".2" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
   z+=(S.type==="vert"||S.type==="whip")?`<circle cx="150" cy="150" r="4.5" fill="var(--ink)"/>`:S.type==="spidernvis"?`<line x1="${150-Rr*.26}" y1="150" x2="${150+Rr*.26}" y2="150" stroke="var(--brass)" stroke-width="3.5" stroke-linecap="round"/><line x1="150" y1="${150-Rr*.26}" x2="150" y2="${150+Rr*.26}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>`:`<line x1="${150-Rr*.28}" y1="150" x2="${150+Rr*.28}" y2="150" stroke="var(--brass)" stroke-width="4" stroke-linecap="round"/>`;
   z+=`<text x="${150+3}" y="${150-Rr*2/3+12}" font-size="${fz(10)}" fill="var(--muted)">−10 dB</text><text x="${150+3}" y="${150-Rr/3+12}" font-size="${fz(10)}" fill="var(--muted)">−20 dB</text>`;
@@ -402,6 +474,12 @@ function renderPattern(){
   $("polAz").innerHTML=z;
   const use=A.takeoff>=60?"ระยะใกล้ (NVIS)":A.takeoff>=35?"ระยะกลาง":"ระยะไกล (DX)";
   $("patMeta").innerHTML=stat("มุมยกสูงสุด","takeoff",A.takeoff+"°",use)+stat("ความกว้างลำ (แนวตั้ง)","beamwidth","≈ "+A.bw+"°")+stat("เกนสูงสุด","gain",A.gain.toFixed(1),"","dBi");
+  const cb=$("cmpBar");
+  if(CMP){
+    const dTk=A.takeoff-CMP.takeoff,dGn=A.gain-CMP.gain,sgn=v=>(v>0?"+":"")+v;
+    cb.hidden=false;
+    cb.innerHTML=`<b>เส้นประสีทอง (ล็อกไว้):</b> ${CMP.label} · มุมยก ${CMP.takeoff}° (${sgn(dTk)}°) · เกน ${CMP.gain.toFixed(1)} dBi (${sgn(dGn.toFixed(1))} dB)`;
+  }else{cb.hidden=true;}
   const gInfo=AntennaRF.groundOf(S.ground);
   const pn=$("patNote");if(pn)pn.textContent=`ยิ่งเส้นห่างจากจุดศูนย์กลาง คลื่นยิ่งแรงในทิศนั้น วงแหวนคือ 0, −10, −20 dB · สภาพพื้นดิน: ${gInfo.name} (εr=${gInfo.er}, σ=${gInfo.sigma} S/m) เป็นค่าประมาณเพื่อการเรียนรู้`;
   renderSkywave();
@@ -417,7 +495,7 @@ function renderSkywave(){
   const pt=(R,a)=>[cx+R*Math.cos(a),cy+R*Math.sin(a)];
   const arc=(R,a1,a2)=>{const p1=pt(R,a1),p2=pt(R,a2);return `M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} A${R} ${R} 0 0 1 ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;};
   const aStart=ang0-0.05,aEnd=ang0+spanRad+0.04;
-  let s=`<defs><linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E7F3F7"/><stop offset="100%" stop-color="#F9FBFD"/></linearGradient></defs>`;
+  let s=`<defs><linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${PREF.theme==="dark"?"#162A3A":"#E7F3F7"}"/><stop offset="100%" stop-color="${PREF.theme==="dark"?"#101A28":"#F9FBFD"}"/></linearGradient></defs>`;
   s+=`<rect x="0" y="0" width="${W}" height="${Ht}" rx="12" fill="url(#skyBg)"/>`;
   /* ionosphere band */
   const iBand=arc(R_I,aStart,aEnd);
@@ -427,7 +505,7 @@ function renderSkywave(){
   s+=`<text x="${ilp[0].toFixed(1)}" y="${Math.max(16,ilp[1]).toFixed(1)}" font-size="${fz(11)}" fill="var(--accent-ink)" font-weight="600" text-anchor="middle">ไอโอโนสเฟียร์ (${hI>=200?"F":"E"}-layer ≈ ${hI} กม.)</text>`;
   /* curved Earth */
   const eStart=pt(R_E,aStart),eEnd=pt(R_E,aEnd);
-  s+=`<path d="M${eStart[0].toFixed(1)} ${eStart[1].toFixed(1)} A${R_E} ${R_E} 0 0 1 ${eEnd[0].toFixed(1)} ${eEnd[1].toFixed(1)} L${eEnd[0].toFixed(1)} ${Ht} L${eStart[0].toFixed(1)} ${Ht} Z" fill="#DCE6F0" stroke="var(--ink)" stroke-width="1.5"/>`;
+  s+=`<path d="M${eStart[0].toFixed(1)} ${eStart[1].toFixed(1)} A${R_E} ${R_E} 0 0 1 ${eEnd[0].toFixed(1)} ${eEnd[1].toFixed(1)} L${eEnd[0].toFixed(1)} ${Ht} L${eStart[0].toFixed(1)} ${Ht} Z" fill="${PREF.theme==="dark"?"#1E3148":"#DCE6F0"}" stroke="var(--ink)" stroke-width="1.5"/>`;
   /* distance ticks */
   [0,500,1000,2000,3000].forEach(km=>{
     if(km>maxScale)return;
@@ -467,6 +545,13 @@ function renderSkywave(){
     stat("ระยะตกหลัก (1-hop)","skywave",sw.mainKm<15?"0–300":Math.round(sw.mainKm).toLocaleString("en-US"),`มุมยก ${A.takeoff}°`,"กม.")+
     stat("ช่วงครอบคลุม (−3 dB)","",`${Math.round(sw.innerKm).toLocaleString("en-US")}–${Math.round(sw.outerKm).toLocaleString("en-US")}`,`ชั้น ${hI>=200?"F":"E"} (${hI} กม.)`,"กม.")+
     stat("เขตอับสัญญาณ (Skip Zone)","",skipVal,sw.skipKm<=20?"ครอบคลุมใกล้ต่อเนื่อง":"ระหว่างคลื่นดินถึงคลื่นฟ้า",sw.skipKm<=20?"":"กม.",skipCls);
+  const mf=AntennaRF.mufEstimate(S.f,A.takeoff,S.mufTime,S.mufSolar),mo=$("mufOut");
+  if(mo){
+    const tLab=S.mufTime==="night"?"กลางคืน":"กลางวัน";
+    if(mf.status==="penetrate"){mo.className="warn";mo.textContent=`${S.f} MHz สูงกว่า MUF ประมาณ ${mf.muf.toFixed(1)} MHz (${tLab}, foF2≈${mf.foF2.toFixed(1)} MHz, มุมยก ${A.takeoff}°) คลื่นมีแนวโน้มทะลุชั้น F ออกนอกโลก! ลองลดความถี่ลงต่ำกว่า ${mf.fot.toFixed(1)} MHz หรือลดมุมยก`;}
+    else if(mf.status==="marginal"){mo.className="warn";mo.textContent=`${S.f} MHz ใกล้ขีดจำกัด MUF (${mf.muf.toFixed(1)} MHz · FOT ≈ ${mf.fot.toFixed(1)} MHz, ${tLab}) สัญญาณอาจจางหรือเปิด-ปิดตามสภาพบรรยากาศ`;}
+    else{mo.className="warn ok";mo.textContent=`${S.f} MHz ต่ำกว่า FOT (${mf.fot.toFixed(1)} MHz) และ MUF (${mf.muf.toFixed(1)} MHz · ${tLab}, foF2≈${mf.foF2.toFixed(1)} MHz) สะท้อนชั้น F กลับมาได้ดี`;}
+  }
 }
 let smithReady=false;
 const gOf=f=>AntennaRF.gamma(AntennaRF.zAt(MD,f),S.z0);
@@ -545,7 +630,7 @@ $("exSel").addEventListener("change",e=>{exI=parseInt(e.target.value,10);showEx(
 function pulseField(id){const el=$(id);if(!el||el.offsetParent===null)return;el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse");
   el.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});setTimeout(()=>el.classList.remove("pulse"),4600);}
 $("exSet").addEventListener("click",()=>{const e=EXERCISES[exI];
-  Object.assign(S,{k:1,ground:"avg",whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",nvisRef:false,efhwChoke:true,cable:"",len:0,z0:50},e.setup);
+  Object.assign(S,{k:1,ground:"avg",whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:7.5,spiderBand:"both",nvisRef:false,efhwChoke:true,loopD:1.0,loopTube:22,cable:"",len:0,z0:50},e.setup);
   if(S.type==="doublet"){S.z0=450;S.cable="ladder";if(!e.setup.len)S.len=10;}
   sweepPct=0;$("sw").value=0;syncControls();update();$("exOut").hidden=true;$("exNext").hidden=true;
   if(e.focus)pulseField(e.focus);});
@@ -623,7 +708,8 @@ document.addEventListener("keydown",e=>{if(tourI<0||dlg.open)return;const tag=(e
 
 /* ---------- font size + content level ---------- */
 function applyPrefs(){
-  document.documentElement.style.setProperty("--scale",PREF.scale);document.documentElement.dataset.level=PREF.level;FS=PREF.scale;
+  document.documentElement.style.setProperty("--scale",PREF.scale);document.documentElement.dataset.level=PREF.level;document.documentElement.dataset.theme=PREF.theme;FS=PREF.scale;
+  const tb=$("themeBtn");if(tb){tb.setAttribute("aria-pressed",String(PREF.theme==="dark"));tb.textContent=PREF.theme==="dark"?"☀ โหมดสว่าง":"🌙 โหมดมืด";}
   document.querySelectorAll("[data-scale]").forEach(b=>b.setAttribute("aria-pressed",String(parseFloat(b.dataset.scale)===PREF.scale)));
   document.querySelectorAll("[data-level]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.level===PREF.level)));
   if(PREF.level==="basic"&&sweepPct){sweepPct=0;$("sw").value=0;}

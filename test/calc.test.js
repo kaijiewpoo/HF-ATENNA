@@ -34,10 +34,24 @@ test("whip custom R_ground and Q_coil affect efficiency",()=>{
   assert.ok(good.eta>bad.eta);assert.strictEqual(good.rg,4);assert.strictEqual(good.qc,300);
 });
 test("buildNec produces valid 4nec2/EZNEC cards for core antennas",()=>{
-  for(const type of ["dipole","invv","vert","invertedl"]){
-    const deck=buildNec({type,f:7.1,k:1,H:10,hVert:6,invLMode:"1/4",ground:"good"});
-    for(const card of ["CM ","CE\n","GW 1 ","GE 1\n","GN 2 0 0 0 20 0.03","EX 0 ","FR 0 1 0 0 7.1 0","RP 0 ","EN\n"]){
+  for(const type of ["dipole","invv","vert","invertedl","ocfdipole","moxon","magloop"]){
+    const deck=buildNec({type,f:14.2,k:1,H:10,hVert:4,invLMode:"1/4",ground:"good",loopD:1.0,loopTube:22});
+    for(const card of ["CM ","CE\n","GW 1 ","GE 1\n","GN 2 0 0 0 20 0.03","EX 0 ","FR 0 1 0 0 14.2 0","RP 0 ","EN\n"]){
       assert.ok(deck.includes(card),`${type} missing ${card}`);
     }
   }
+});
+test("ocfdipole splits 33% / 67% of half-wave dipole",()=>{
+  const r=calc({type:"ocfdipole",f:7.1,k:1,H:10});
+  near(r.L,142.5/7.1);near(r.Ls/r.L,0.33,1e-6);near(r.Ll/r.L,0.67,1e-6);
+});
+test("magloop efficiency, capacitance, and voltage scale realistically",()=>{
+  const s1=calc({type:"magloop",f:14.2,k:1,H:2,loopD:0.8,loopTube:22});
+  const s2=calc({type:"magloop",f:14.2,k:1,H:2,loopD:1.4,loopTube:22});
+  assert.ok(s2.eta>s1.eta&&s1.eta>0.2&&s2.eta>0.7);
+  assert.ok(s1.CpF>20&&s1.CpF<150&&s1.Vcap100>2000);
+});
+test("moxon dimensions follow Cebik ratios",()=>{
+  const r=calc({type:"moxon",f:14.2,k:1,H:10}),lam=300/14.2;
+  near(r.A,0.36*lam,0.02);near(r.E,r.B+r.C+r.D,1e-9);
 });

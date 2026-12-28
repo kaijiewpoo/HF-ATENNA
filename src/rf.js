@@ -43,6 +43,17 @@ function whipElec(f,Lw,rg,qc){
   const Lcoil=X0<0?-X0/(TAU*f):0,Rcoil=X0<0?-X0/QC:0,eta=Rr/(Rr+RG+Rcoil);
   return {Rr,X0,Zc,Lcoil,Rcoil,RG,QC,eta,effDb:10*Math.log10(eta),Rtot:Rr+RG+Rcoil};
 }
+function magloopElec(f,D,tubeMm){
+  const lam=300/f,d=Math.max(0.4,D||1.0),C=Math.PI*d,A=Math.PI*(d/2)**2,rt=(tubeMm||22)/2000;
+  const Rr=31171*(A/(lam*lam))**2;
+  const Rcond=(C/(TAU*rt))*(2.61e-4*Math.sqrt(f)),Rcap=0.025,Rloss=Rcond+Rcap;
+  const eta=Math.min(0.98,Rr/(Rr+Rloss)),effDb=10*Math.log10(Math.max(eta,1e-6));
+  const LuH=4e-7*Math.PI*(d/2)*(Math.log(8*d/(2*rt))-2)*1e6;
+  const w=TAU*f*1e6,XL=w*LuH*1e-6,CpF=1e12/(w*XL);
+  const Q=XL/(2*(Rr+Rloss)),bwKHz=(f*1000)/Math.max(Q,1);
+  const Vcap100=Math.sqrt(100/(Rr+Rloss))*XL;
+  return {D:d,C,A,Rr,Rcond,Rloss,eta,effDb,LuH,XL,CpF,Q,bwKHz,Vcap100,tooLarge:C>0.25*lam};
+}
 /* open standing-wave wire of length L (current sin(kx) from the open end): F = (k/2)*sin(psi)*|J| */
 function lwF(c,k,L){
   const s=Math.sqrt(Math.max(0,1-c*c));if(s<1e-9)return 0;
@@ -72,6 +83,7 @@ function context(S,L){
   if(t==="efhw"||t==="longwire"||t==="randomwire"){const hf=2.2,dh=S.H-hf,yb=L>dh?S.H:hf+L;h=(hf+yb)/2;}
   if(t==="vert")h=1.5;
   if(t==="whip"){h=2;const w=whipElec(S.f,L,S.whipRg,S.whipQc);ctx.effDb=w.effDb;}
+  if(t==="magloop"){h=Math.max(S.H,1.5);const ml=magloopElec(S.f,S.loopD||1.0,S.loopTube||22);ctx.effDb=ml.effDb;ctx.ml=ml;}
   if(t==="loop"){const s=L/4;h=Math.max(2,S.H-s)+s/2;}
   if(t==="sloper"){const g=sloperGeom(S.H,L);h=(S.H+g.he)/2;ctx.axis=[-g.dx/L,g.dv/L,0];}
   if(t==="invertedl"){
@@ -100,12 +112,21 @@ function field(type,d,ctx){
     return Math.hypot(ctx.fv*ev,ctx.fh*eh);
   }
   if(t==="spidernvis")return Math.hypot(hw(d[0]),hw(d[2]))/Math.SQRT2*gfH(phi,ctx);
+  if(t==="ocfdipole")return hw(d[0])*(1+0.04*d[0])*gfH(phi,ctx);
+  if(t==="magloop"){
+    const s=Math.sqrt(Math.max(0,1-d[2]*d[2]));
+    return s*Math.hypot(Math.abs(d[0])*gfV(phi,ctx)*1.2,d[1]*gfH(phi,ctx)*0.65);
+  }
+  if(t==="moxon"){
+    const af=Math.max(0.09,0.55+0.45*d[2]); /* >20 dB front-to-back toward +z (Driven) */
+    return hw(d[0])*af*gfH(phi,ctx);
+  }
   if(t==="longwire"||t==="randomwire")return lwF(d[0],ctx.k,ctx.Le)/ctx.Fmax*gfH(phi,ctx);
   if(t==="doublet")return dbF(d[0],ctx.k,ctx.Le)/ctx.Fmax*gfH(phi,ctx);
   return hw(d[0])*gfH(phi,ctx); /* dipole, invv, efhw, nvis */
 }
 const dirOf=(a,e)=>[Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a)];
-const DFREE={dipole:2.15,nvis:2.15,invv:1.8,efhw:2.0,vert:5.15,whip:4.77,sloper:2.15,loop:3.3,randomwire:2.15,invertedl:2.15,spidernvis:1.8};
+const DFREE={dipole:2.15,nvis:2.15,invv:1.8,efhw:2.0,vert:5.15,whip:4.77,sloper:2.15,loop:3.3,randomwire:2.15,invertedl:2.15,spidernvis:1.8,ocfdipole:2.15,magloop:1.76,moxon:5.5};
 
 function analyze(S,L){
   const ctx=context(S,L),fn=(a,e)=>field(S.type,dirOf(a,e),ctx);
@@ -134,7 +155,7 @@ function R12(d,lam){ // mutual resistance, two parallel half-wave dipoles, spaci
   const k=TAU/lam,l=lam/2,q=Math.sqrt(d*d+l*l);
   return 30*(2*Ci(k*d)-Ci(k*(q+l))-Ci(k*(q-l)));
 }
-const QF={dipole:14,nvis:10,invv:12,efhw:20,vert:10,loop:9,sloper:12,invertedl:11,spidernvis:11};
+const QF={dipole:14,nvis:10,invv:12,efhw:20,vert:10,loop:9,sloper:12,invertedl:11,spidernvis:11,ocfdipole:13,moxon:16};
 function model(S,L){
   const ctx=context(S,L),t=S.type;let R0;
   if(t==="whip"){
@@ -163,9 +184,17 @@ function model(S,L){
     return {f0,zf:f=>{const k=TAU*f/300,Rr=freeInfo(wireF(t,f,Le)).Rrad,th=t==="doublet"?k*Le/2:k*Le,sn=Math.sin(th);
       const R=Math.min(Rr/Math.max(sn*sn,2e-3)+2,5000),X=Math.max(-8000,Math.min(8000,-Zc*Math.cos(th)/(Math.abs(sn)<1e-3?1e-3*Math.sign(sn||1):sn)));return [R,X];}};
   }
-  if(t==="dipole"||t==="invv"||t==="nvis"){
+  if(t==="dipole"||t==="invv"||t==="nvis"||t==="ocfdipole"){
     const G=fresnel(Math.PI/2,S.f,"h",ctx.ground)[0];
-    R0=73.1+G*R12(2*ctx.h,ctx.lam);if(t==="invv")R0*=0.8;
+    R0=73.1+G*R12(2*ctx.h,ctx.lam);
+    if(t==="invv")R0*=0.8;
+    if(t==="ocfdipole")R0=Math.max(R0*2.75/4,25);
+  }else if(t==="magloop"){
+    const ml=ctx.ml||magloopElec(S.f,S.loopD||1.0,S.loopTube||22);
+    return {R0:50,Q:Math.min(Math.max(ml.Q,40),450),f0:S.f};
+  }else if(t==="moxon"){
+    const G=fresnel(Math.PI/2,S.f,"h",ctx.ground)[0];
+    R0=Math.max(50+G*R12(2*ctx.h,ctx.lam)*0.25,28);
   }else if(t==="efhw")R0=2800/49;
   else if(t==="vert")R0=36;
   else if(t==="sloper")R0=42;
@@ -214,6 +243,19 @@ function skywave(takeoffDeg,loElevDeg,hiElevDeg,layerH,gwKm){
   return {hI,gw,mainKm,innerKm,outerKm,skipKm,maxHopKm:hopKm(0.5,hI),loElev:lo,hiElev:hi};
 }
 
-root.AntennaRF={leOf,whipElec,sloperGeom,freeInfo,wireF,WHIP,GROUNDS,groundOf,CABLES,feedIn,zFromGamma,hopKm,skywave,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
+/* ---- MUF / Ionospheric band planner (teaching estimate) ---- */
+function mufEstimate(fMHz,takeoffDeg,timeOfDay,solar){
+  const baseFoF2={low:{day:6.0,night:3.2},med:{day:8.8,night:4.8},high:{day:12.0,night:6.8}}[solar||"med"]||{day:8.8,night:4.8};
+  const foF2=timeOfDay==="night"?baseFoF2.night:baseFoF2.day;
+  const hI=timeOfDay==="night"?300:260;
+  const th=Math.max(1,Math.min(90,takeoffDeg))*DEG;
+  const sinA=Math.min(0.999,RE_KM/(RE_KM+hI)*Math.cos(th));
+  const secA=1/Math.max(Math.sqrt(1-sinA*sinA),0.22);
+  const muf=foF2*secA,fot=muf*0.85;
+  const status=fMHz>muf?"penetrate":fMHz>fot?"marginal":"reflect";
+  return {foF2,muf,fot,hI,status};
+}
+
+root.AntennaRF={leOf,whipElec,magloopElec,sloperGeom,freeInfo,wireF,WHIP,GROUNDS,groundOf,CABLES,feedIn,zFromGamma,hopKm,skywave,mufEstimate,analyze,model,zAt,gamma,swrOf,bandwidth,fresnel,Ci,R12,context,field};
 if(typeof module!=="undefined")module.exports=root.AntennaRF;
 })(typeof window!=="undefined"?window:globalThis);

@@ -187,6 +187,26 @@ type_spidernvis:{t:"Crossed Inverted-V / Spider NVIS",rel:["nvis","type_nvis","b
 <p><b>ข้อดี :</b> แผ่คลื่น NVIS รอบทิศทาง (Omnidirectional) พุ่งขึ้นฟ้ามุมสูง 70–90° ลดจุดบอดปลายสาย และสลับความถี่กลางวัน/กลางคืนได้ทันทีโดยไม่ต้องเปลี่ยนสายอากาศ</p>
 <p><b>ข้อเสีย :</b> ต้องใช้หมุดยึดปลายสาย 4 จุดรอบเสา และต้องระวังปลายสายที่อยู่ต่ำใกล้พื้น</p>
 <p><b>เหมาะกับ :</b> การสื่อสารทางทหาร/กู้ภัยระยะใกล้ 0–500 กม. ที่ต้องเปลี่ยนความถี่ระหว่างกลางวันและกลางคืน</p>`},
+type_ocfdipole:{t:"OCF Dipole (Windom 33%/67%)",rel:["balun","balunpower","height","safety"],h:`
+<p><b>คืออะไร :</b> Dipole ½λ ที่เลื่อนจุดป้อนไปไว้ที่ <b>33% / 67%</b> ของความยาวรวม แทนที่จะป้อนกึ่งกลาง แล้วใช้ <b>Current Balun 4:1</b> แปลงอิมพีแดนซ์ (~200 Ω → 50 Ω)</p>
+<p><b>ข้อดี :</b> ใช้งานได้หลายย่านฮาร์มอนิกคู่ (เช่น 80/40/20/10 ม. หรือ 40/20/10 ม.) ด้วยสายโคแอกซ์ 50 Ω โดยแทบไม่ต้องใช้ ATU</p>
+<p><b>ข้อเสีย :</b> เกิดกระแส Common-mode ได้ง่ายกว่า Dipole สมมาตร จึงต้องใช้ <b>Current Balun 4:1</b> คุณภาพดีร่วมกับ Choke 1:1</p>
+<p><b>เหมาะกับ :</b> สถานีสนามและสถานีบ้านที่ต้องการเล่นหลายย่านพร้อมกันโดยไม่ใช้สายคู่เปิด</p>`},
+type_magloop:{t:"Magnetic Loop (Small Transmitting Loop)",rel:["balunpower","bandwidth","safety"],h:x=>`
+<p><b>คืออะไร :</b> ห่วงท่อโลหะ (ทองแดง/อลูมิเนียม) ขนาดเล็กมากเมื่อเทียบกับความยาวคลื่น (เส้นรอบวง ≤ 0.25λ) ปรับเรโซแนนซ์ด้วยตัวเก็บประจุปรับค่าได้ และป้อนสัญญาณด้วยห่วง Coupling Loop ขนาดเล็ก</p>
+<p><b>ข้อดี :</b> กะทัดรัดมาก ติดตั้งในระเบียงหรือห้องพักได้ มีจุดอับ (Null) ที่คมมากในแนวตั้งฉากกับห่วง ช่วยหมุนตัดสัญญาณรบกวน QRM ได้ดีเยี่ยม และไม่ต้องมีระบบกราวด์</p>
+<p><b>ข้อเสีย :</b> แบนด์วิดท์แคบมาก (ไม่กี่ kHz ต้องจูนใหม่ทุกครั้งที่เลื่อนความถี่) ประสิทธิภาพไวต่อเส้นผ่านศูนย์กลางและค่าสูญเสียรอยต่อ และมี <b>แรงดัน RF สูงหลายพันโวลต์</b> ที่ตัวเก็บประจุจูน!</p>
+${x.S.type==="magloop"&&x.R&&x.R.CpF?`<div class="tip">ตอนนี้ : ห่วง Ø ${x.R.D.toFixed(2)} ม. ประสิทธิภาพ ≈ <b>${(x.R.eta*100).toFixed(0)}%</b> · ใช้ C ≈ <b>${x.R.CpF.toFixed(1)} pF</b> · แรงดันที่ 100W ≈ <b>${Math.round(x.R.Vcap100).toLocaleString("en-US")} V</b> (ห้ามสัมผัสขณะส่ง!)</div>`:""}`},
+type_moxon:{t:"2-Element Moxon Rectangle",rel:["balun","gain","takeoff","height"],h:`
+<p><b>คืออะไร :</b> สายอากาศทิศทางแบบ 2 อิลิเมนต์ (Driven + Reflector) ที่พับปลายสายเข้าหากันเป็นรูปสี่เหลี่ยมผืนผ้า โดยมีช่องว่างฉนวน (C) คั่นระหว่างปลาย</p>
+<p><b>ข้อดี :</b> ให้ <b>Front-to-Back (F/B) สูงมาก (> 20 dB)</b> ตัดสัญญาณรบกวนจากด้านหลังได้ดีเยี่ยม เกนสูง (~5.5 dBi ในอากาศอิสระ, ~10 dBi เหนือพื้น) กว้างเพียง ~70% ของ Yagi และมีอิมพีแดนซ์ ~50 Ω ต่อตรงได้ทันที</p>
+<p><b>ข้อเสีย :</b> ใช้งานเฉพาะย่านเดียว (Single-band) และต้องใช้โครงกางแขนบนเสา (เหมาะมากสำหรับย่าน 20/15/10 ม.)</p>
+<p><b>เหมาะกับ :</b> การติดต่อ DX ที่ต้องการเกนทิศทางและตัดสัญญาณรบกวนด้านหลัง</p>`},
+muf:{t:"MUF และตัวช่วยเลือกย่านตามเวลา",rel:["skywave","takeoff","nvis"],h:`
+<p><b>foF2</b> คือความถี่วิกฤตสูงสุดที่คลื่นยิงตรงขึ้นฟ้า 90° (NVIS) ยังสะท้อนจากชั้น F กลับมาได้ ส่วน <b>MUF</b> (Maximum Usable Frequency) คือความถี่สูงสุดที่ยังสะท้อนกลับมาได้เมื่อยิงเฉียงตามมุม Takeoff ของสายอากาศ (ยิ่งมุมต่ำ MUF ยิ่งสูงกว่า foF2 ตามกฎ Secant)</p>
+<ul><li><b>กลางวัน / Solar สูง :</b> ชั้น F อัดแน่น สะท้อนย่านสูงได้ดี (20/15/10 ม. สำหรับ DX และ 40 ม. สำหรับ NVIS)</li>
+<li><b>กลางคืน / Solar ต่ำ :</b> อิเล็กตรอนลดลง ต้องลงมาใช้ย่านต่ำกว่า (80/40 ม. สำหรับ NVIS และ 40/30/20 ม. สำหรับ DX)</li></ul>
+<p>หากความถี่ใช้งาน <b>สูงกว่า MUF</b> คลื่นจะทะลุชั้นไอโอโนสเฟียร์ออกไปในอวกาศไม่สะท้อนกลับมา</p>`},
 unun9:{t:"UN-UN 9:1 (Random Wire)",rel:["unun","balunpower","atu","counterpoise","type_randomwire"],h:`
 <p>หม้อแปลง <b>9:1 UnUn</b> ลดอิมพีแดนซ์ของลวด Random Wire จากราว <b>450 Ω</b> ลงมาใกล้ <b>50 Ω</b> เพื่อให้อยู่ในช่วงที่ ATU ในตัววิทยุ (หรือ ATU ภายนอก) จูนได้ง่ายขึ้น</p>
 <p>ต้องเลือกความยาวลวดไม่ให้ใกล้ทวีคูณของ ½λ (n×150/f) มิฉะนั้น Z จะพุ่งสูงเป็นหลายพันโอห์มเหมือน EFHW และต้องต่อ <b>Counterpoise</b> ร่วมกับ <b>RF Choke</b> เพื่อกันกระแสไหลย้อนบนสายโคแอกซ์</p>`},
@@ -242,7 +262,7 @@ HELP.longwire=HELP.type_longwire;HELP.doublet=HELP.type_doublet;
 HELP.glossary={t:"ศัพท์ที่ควรรู้",h:()=>{
   const ks=Object.keys(HELP).filter(k=>k!=="glossary"&&k!=="howto"&&!k.startsWith("type_")&&HELP[k]!==HELP["type_"+k]);
   return `<p>กดหัวข้อเพื่ออ่านคำอธิบาย</p><div class="chips">${ks.map(k=>`<button type="button" class="chip" data-help="${k}">${HELP[k].t}</button>`).join("")}</div>
-  <p style="margin-top:14px">สายอากาศแต่ละแบบ</p><div class="chips">${["dipole","invv","efhw","vert","loop","whip","nvis","sloper","longwire","doublet","randomwire","invertedl","spidernvis"].map(k=>`<button type="button" class="chip" data-help="type_${k}">${HELP["type_"+k].t}</button>`).join("")}</div>`;}};
+  <p style="margin-top:14px">สายอากาศแต่ละแบบ</p><div class="chips">${["dipole","invv","efhw","vert","loop","moxon","whip","nvis","sloper","longwire","doublet","randomwire","invertedl","spidernvis","ocfdipole","magloop"].map(k=>`<button type="button" class="chip" data-help="type_${k}">${HELP["type_"+k].t}</button>`).join("")}</div>`;}};
 root.HELP=HELP;
 if(typeof module!=="undefined")module.exports=HELP;
 })(typeof window!=="undefined"?window:globalThis);

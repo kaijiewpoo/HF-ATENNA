@@ -27,8 +27,8 @@ test("bandwidth is centred on f0 and null when SWR>2 at f0",()=>{
   assert.strictEqual(RF.bandwidth({R0:200,Q:14,f0:7.1},50),null);
 });
 test("|Gamma| < 1 for every type across the sweep",()=>{
-  for(const t of ["dipole","invv","efhw","vert","loop","whip","nvis","sloper","longwire","doublet","randomwire","invertedl","spidernvis"]){
-    const s={...S(t),whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:9.5,spiderBand:"both"};
+  for(const t of ["dipole","invv","efhw","vert","loop","moxon","whip","nvis","sloper","longwire","doublet","randomwire","invertedl","spidernvis","ocfdipole","magloop"]){
+    const s={...S(t),whipL:3,whipRg:10,whipQc:200,n:4,fd:7.1,rwL:16.2,hVert:5,invLMode:"1/4",f2:9.5,spiderBand:"both",loopD:1.0,loopTube:22};
     const m=RF.model(s,calc(s).L);
     for(let f=6.7;f<=7.5;f+=.05){const g=RF.gamma(RF.zAt(m,f),50);assert.ok(Math.hypot(g[0],g[1])<1,`${t} @ ${f}`);}
   }
@@ -94,4 +94,18 @@ test("skywave calculates single-hop distance and skip zone",()=>{
   const dxF=RF.skywave(20,10,35,280,40),dxE=RF.skywave(20,10,35,110,40);
   assert.ok(dxF.mainKm>1000&&dxF.skipKm>400);
   assert.ok(dxF.mainKm>dxE.mainKm);
+});
+test("moxon has high forward gain and >15 dB front-to-back ratio",()=>{
+  const s={type:"moxon",f:14.2,k:1,H:12},r=calc(s),a=RF.analyze(s,r.L),ctx=RF.context(s,r.L);
+  const el=a.takeoff*Math.PI/180,fwd=RF.field("moxon",[0,Math.sin(el),Math.cos(el)],ctx),bak=RF.field("moxon",[0,Math.sin(el),-Math.cos(el)],ctx);
+  assert.ok(a.gain>=10&&20*Math.log10(fwd/bak)>15);
+});
+test("magloop has deep null along loop normal (z-axis)",()=>{
+  const s={type:"magloop",f:14.2,k:1,H:2,loopD:1.0,loopTube:22},ctx=RF.context(s,calc(s).L);
+  const el=20*Math.PI/180,inPlane=RF.field("magloop",[Math.cos(el),Math.sin(el),0],ctx),onAxis=RF.field("magloop",[0,0,1],ctx);
+  assert.ok(inPlane>0&&onAxis===0);
+});
+test("mufEstimate reflects daytime DX and penetrates nighttime high-angle 20m",()=>{
+  assert.strictEqual(RF.mufEstimate(14.2,25,"day","med").status,"reflect");
+  assert.strictEqual(RF.mufEstimate(14.2,80,"night","med").status,"penetrate");
 });

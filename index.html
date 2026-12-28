@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#EDF2F7">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="src/style.css?v=4">
+<link rel="stylesheet" href="src/style.css?v=5">
 </head>
 <body>
 <div class="wrap">
@@ -20,6 +20,7 @@
     <button type="button" class="btn ghost" data-help="glossary">ศัพท์ที่ควรรู้</button>
     <div class="seg" role="group" aria-label="ระดับเนื้อหา"><span class="lab">ระดับ</span><button type="button" data-level="basic">พื้นฐาน</button><button type="button" data-level="adv">ขั้นสูง</button></div>
     <div class="seg" role="group" aria-label="ขนาดตัวอักษร"><span class="lab">ตัวอักษร</span><button type="button" data-scale="1" aria-label="ปกติ">ก</button><button type="button" data-scale="1.15" aria-label="ใหญ่" class="s2">ก</button><button type="button" data-scale="1.3" aria-label="ใหญ่มาก (จอโปรเจกเตอร์)" class="s3">ก</button></div>
+    <button type="button" class="btn ghost" id="themeBtn" aria-pressed="false" title="สลับโหมดกลางวัน/กลางคืน">🌙 โหมดมืด</button>
   </div>
 </header>
 <nav class="steps" id="steps" aria-label="ขั้นตอนการออกแบบ"></nav>
@@ -37,7 +38,11 @@
     <div class="hint">ลาก = หมุน · เลื่อน/หยิกนิ้ว = ซูม · ป้ายบอกความยาวจริงแต่ละส่วน</div>
   </section>
   <section class="card" id="s5" data-step="5">
-    <h2><span class="num">5</span>ทิศทางการแผ่คลื่น<button type="button" class="ib" data-help="pattern" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+    <div class="s5head">
+      <h2><span class="num">5</span>ทิศทางการแผ่คลื่น<button type="button" class="ib" data-help="pattern" aria-label="อธิบายเพิ่มเติม">?</button></h2>
+      <div class="cmprow"><button type="button" class="chip" id="cmpSnap">📌 ล็อกเทียบ</button><button type="button" class="chip" id="cmpClear" hidden>✕ ล้าง</button></div>
+    </div>
+    <div class="cmpbar" id="cmpBar" hidden></div>
     <div class="stats" id="patMeta"></div>
     <div class="polars">
       <figure><figcaption>มองจากด้านข้าง: คลื่นพุ่งขึ้นมุมเท่าไร<button type="button" class="ib" data-help="elevcut" aria-label="อธิบายเพิ่มเติม">?</button></figcaption><svg id="polEl" viewBox="0 0 300 175" role="img" aria-label="รูปแบบการแผ่คลื่นแนวตั้ง"></svg></figure>
@@ -55,6 +60,14 @@
       </div>
       <svg id="skyChart" viewBox="0 0 640 230" role="img" aria-label="แผนภาพตัดขวาง 2 มิติ การสะท้อนไอโอโนสเฟียร์และเขตอับสัญญาณ"></svg>
       <div class="stats" id="skyMeta"></div>
+      <div class="mufbox">
+        <div class="mufctl">
+          <span><b>MUF / เลือกย่าน</b><button type="button" class="ib" data-help="muf" aria-label="อธิบายเพิ่มเติม">?</button></span>
+          <select id="mufTime" aria-label="ช่วงเวลา"><option value="day" selected>กลางวัน</option><option value="night">กลางคืน</option></select>
+          <select id="mufSolar" aria-label="สภาพดวงอาทิตย์"><option value="low">Solar ต่ำ</option><option value="med" selected>Solar ปานกลาง</option><option value="high">Solar สูง</option></select>
+        </div>
+        <div class="warn ok" id="mufOut"></div>
+      </div>
     </div>
   </section>
   <section class="card" id="s6" data-step="6">
@@ -130,6 +143,12 @@
           <div><label for="spiderBand">ดูผลย่านความถี่</label><select id="spiderBand"><option value="both">ทั้ง 2 ย่าน (คู่)</option><option value="1">ย่าน 1 (f₁)</option><option value="2">ย่าน 2 (f₂)</option></select></div>
         </div>
       </div>
+      <div class="field" id="fldLoopD" hidden>
+        <label for="loopD">เส้นผ่านศูนย์กลางห่วงแม่เหล็ก (D)<button type="button" class="ib" data-help="type_magloop" aria-label="อธิบายเพิ่มเติม">?</button> <span class="rv" id="loopDv"></span></label>
+        <input id="loopD" type="range" min="0.6" max="3.0" step="0.1" value="1.0">
+        <label for="loopTube" style="margin-top:8px">ขนาดท่อทองแดง</label>
+        <select id="loopTube"><option value="12">ท่อ 12 มม. (½ นิ้ว)</option><option value="22" selected>ท่อ 22 มม. (¾ นิ้ว · มาตรฐาน)</option><option value="28">ท่อ 28 มม. (1 นิ้ว · สูญเสียน้อย)</option></select>
+      </div>
     </section>
     <section class="card" id="s3" data-step="3">
       <h2><span class="num">3</span>ความยาวที่ต้องตัด</h2>
@@ -155,13 +174,13 @@
   <div class="hbody" id="helpBody"></div>
   <div class="hrel" id="helpRel" hidden></div>
 </dialog>
-<script src="vendor/three.min.js?v=4"></script>
-<script src="vendor/OrbitControls.js?v=4"></script>
-<script src="src/calc.js?v=4"></script>
-<script src="src/rf.js?v=4"></script>
-<script src="src/help.js?v=4"></script>
-<script src="src/exercises.js?v=4"></script>
-<script src="src/app.js?v=4"></script>
+<script src="vendor/three.min.js?v=5"></script>
+<script src="vendor/OrbitControls.js?v=5"></script>
+<script src="src/calc.js?v=5"></script>
+<script src="src/rf.js?v=5"></script>
+<script src="src/help.js?v=5"></script>
+<script src="src/exercises.js?v=5"></script>
+<script src="src/app.js?v=5"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>

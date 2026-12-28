@@ -9,11 +9,26 @@ function balunInfo(type){
   if(type==="doublet"||type==="longwire")return {core:"FT240-43 (Mix 43) + ATU",ssb:"250W (ขึ้นกับพิกัด ATU)",digi:"100W (CW/FT8 Duty Cycle สูง)",summary:"FT240-43 (SSB ≤250W / CW·FT8 ≤100W) ตามพิกัด ATU"};
   if(type==="whip")return {core:"ขดลวด/แกนใน ATU ที่ฐานเสา",ssb:"50–100W (ตาม ATU)",digi:"20–50W (ขดโหลดร้อนง่าย)",summary:"ตามพิกัด ATU (ทั่วไป SSB ≤100W / CW·FT8 ≤30–50W)"};
   if(type==="loop")return {core:"FT140-43 / FT240-43 (1:2) หรือสาย 75 Ω ¼λ",ssb:"100W (FT140) · 400W (FT240)",digi:"50W (FT140) · 150W (FT240)",summary:"FT140-43 (SSB ≤100W / FT8 ≤50W) · FT240-43 (SSB ≤400W / FT8 ≤150W)"};
+  if(type==="ocfdipole")return {core:"FT240-43 (4:1 Current Balun)",ssb:"250W (FT240) · 100W (FT140)",digi:"100W (FT240) · 40W (FT140)",summary:"FT240-43 4:1 Current Balun (SSB ≤250W / CW·FT8 ≤100W) + Choke 1:1"};
+  if(type==="magloop")return {core:"Faraday Coupling Loop (ไม่ต้องใช้ Balun)",ssb:"100W (ขึ้นกับพิกัดแรงดัน C)",digi:"25–50W (C จูนร้อน/แรงดันสูงมาก)",summary:"จำกัดตามพิกัดแรงดันของตัวเก็บประจุจูน (มักใช้ QRP 5–25W หรือ C สุญญากาศสำหรับ 100W)"};
+  if(type==="moxon")return {core:"FT140-43 / FT240-43 (1:1 Choke)",ssb:"100W (FT140) · 400W (FT240)",digi:"50W (FT140) · 150W (FT240)",summary:"FT140-43 (SSB ≤100W / FT8 ≤50W) · FT240-43 (SSB ≤400W / FT8 ≤150W)"};
   return {core:"FT140-43 / FT240-43 (Mix 43)",ssb:"100W (FT140) · 400W (FT240)",digi:"50W (FT140) · 150W (FT240)",summary:"FT140-43 (SSB ≤100W / FT8 ≤50W) · FT240-43 (SSB ≤400W / FT8 ≤150W)"};
 }
 function calc(S){
   const {type,f,k,H}=S, lam=300/f, D=142.5/f*k;
   const base={lam,power:balunInfo(type)};
+  if(type==="ocfdipole"){
+    const L=D,Ls=L*0.33,Ll=L*0.67;
+    return {...base,L,Ls,Ll,name:"ความยาวรวม OCF Dipole",rows:[["ความยาวรวม (½λ)",L],["ขาด้านสั้น (33%)",Ls],["ขาด้านยาว (67%)",Ll],["ตัดจริง ด้านสั้น (+5%)",Ls*1.05],["ตัดจริง ด้านยาว (+5%)",Ll*1.05]],z:"≈ 200 Ω → ~50 Ω หลัง Balun 4:1 (หลายย่านคู่)",bal:"Current Balun 4:1 + RF Choke 1:1",feed:"สาย 50 Ω"};
+  }
+  if(type==="magloop"){
+    const d=Math.max(0.4,S.loopD||1.0),tube=S.loopTube||22,ml=RF().magloopElec(f,d,tube);
+    return {...base,L:ml.C,D:ml.D,eta:ml.eta,effDb:ml.effDb,CpF:ml.CpF,Vcap100:ml.Vcap100,bwKHz:ml.bwKHz,tooLarge:ml.tooLarge,name:"เส้นรอบวงห่วงแม่เหล็ก",rows:[["เส้นรอบวงห่วง (π·D)",ml.C],["เส้นผ่านศูนย์กลาง (D)",ml.D],["ห่วงป้อน (Coupling Loop ≈ D/5)",ml.D/5],["ค่า C จูนที่ต้องการ",ml.CpF,"pF"],["แบนด์วิดท์ SWR ≤ 2 (ประมาณ)",ml.bwKHz,"kHz"],["ประสิทธิภาพ (ประมาณ)",ml.eta*100,"%"],["แรงดันตกคร่อม C ที่ 100W",ml.Vcap100,"V"]],z:"≈ 50 Ω (แมตช์ด้วย Coupling Loop · Q สูงมาก)",bal:"Faraday Coupling Loop (ไม่ต้องใช้ Balun)",feed:"สาย 50 Ω + Choke 1:1"};
+  }
+  if(type==="moxon"){
+    const A=0.360*lam*k,B=0.052*lam*k,C=0.014*lam*k,Dref=0.068*lam*k,E=B+C+Dref;
+    return {...base,L:A,A,B,C,D:Dref,E,name:"ความกว้าง Moxon (A)",rows:[["ความกว้างรวม (A)",A],["ขาพับ Driven (B)",B],["ช่องว่างปลายฉนวน (C)",C],["ขาพับ Reflector (D)",Dref],["ความลึกหน้า-หลัง (E = B+C+D)",E],["ลวด Driven รวม (A + 2B)",A+2*B],["ลวด Reflector รวม (A + 2D)",A+2*Dref]],z:"≈ 50 Ω โดยตรง (ไม่ต้องมี Gamma Match)",bal:"Choke Balun 1:1 ที่จุดป้อน",feed:"สาย 50 Ω"};
+  }
   if(type==="randomwire"){
     const L=Math.max(1,S.rwL||16.2),halfLam=150/f,nNear=Math.max(1,Math.round(L/halfLam));
     const nearHalfWave=Math.abs(L/halfLam-nNear)<0.08;
@@ -111,6 +126,23 @@ function buildNec(S,R){
     lines.push(`GW 3 15 ${f4(h)} 0.0000 ${f4(z0+s)} ${f4(-h)} 0.0000 ${f4(z0+s)} ${wr}`);
     lines.push(`GW 4 15 ${f4(-h)} 0.0000 ${f4(z0+s)} ${f4(-h)} 0.0000 ${f4(z0)} ${wr}`);
     feedTag=1;feedSeg=8;
+  }else if(t==="ocfdipole"){
+    lines.push(`GW 1 21 ${f4(-L/2)} 0.0000 ${f4(H)} ${f4(L/2)} 0.0000 ${f4(H)} ${wr}`);
+    feedTag=1;feedSeg=7;
+  }else if(t==="moxon"){
+    const A=res.A,B=res.B,C=res.C,Dr=res.D,E=res.E,ha=A/2,zd=E/2,zr=-E/2;
+    lines.push(`GW 1 15 ${f4(-ha)} ${f4(zd)} ${f4(H)} ${f4(ha)} ${f4(zd)} ${f4(H)} ${wr}`);
+    lines.push(`GW 2 5 ${f4(-ha)} ${f4(zd)} ${f4(H)} ${f4(-ha)} ${f4(zd-B)} ${f4(H)} ${wr}`);
+    lines.push(`GW 3 5 ${f4(ha)} ${f4(zd)} ${f4(H)} ${f4(ha)} ${f4(zd-B)} ${f4(H)} ${wr}`);
+    lines.push(`GW 4 15 ${f4(-ha)} ${f4(zr)} ${f4(H)} ${f4(ha)} ${f4(zr)} ${f4(H)} ${wr}`);
+    lines.push(`GW 5 5 ${f4(-ha)} ${f4(zr)} ${f4(H)} ${f4(-ha)} ${f4(zr+Dr)} ${f4(H)} ${wr}`);
+    lines.push(`GW 6 5 ${f4(ha)} ${f4(zr)} ${f4(H)} ${f4(ha)} ${f4(zr+Dr)} ${f4(H)} ${wr}`);
+    feedTag=1;feedSeg=8;
+  }else if(t==="magloop"){
+    const N=16,r=res.D/2,zc=Math.max(H,1.5)+r,rt=(S.loopTube||22)/2000;
+    for(let i=0;i<N;i++){const a1=i/N*Math.PI*2-Math.PI/2,a2=(i+1)/N*Math.PI*2-Math.PI/2;
+      lines.push(`GW ${i+1} 1 ${f4(r*Math.cos(a1))} 0.0000 ${f4(zc+r*Math.sin(a1))} ${f4(r*Math.cos(a2))} 0.0000 ${f4(zc+r*Math.sin(a2))} ${f4(rt)}`);}
+    feedTag=1;feedSeg=1;
   }else if(t==="whip"){
     lines.push(`GW 1 15 0.0000 0.0000 2.0000 0.0000 0.0000 ${f4(2+L)} 0.0050`);
     feedTag=1;feedSeg=1;
