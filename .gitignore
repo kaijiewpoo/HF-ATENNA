@@ -1,2 +1,33 @@
+# Dependencies & build caches
 node_modules/
+__pycache__/
+*.pyc
+.pio/
+dist/
+build/
+
+# Secrets & environment files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Personal documents & temporary files
+*.docx
+*.doc
+*.pdf
+*.xlsx
+*.pptx
+*.log
+*.bak
+*.tmp
+*.swp
+
+# OS & editor files
 .DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
